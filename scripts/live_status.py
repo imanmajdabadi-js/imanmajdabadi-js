@@ -86,13 +86,6 @@ def build_svg() -> str:
   .tile{{fill:#13131d;stroke:#25263a}} .tileT{{fill:#e2e2f0}} .accent{{fill:#a78bfa}}
   @keyframes lspulse{{0%,100%{{opacity:1}}50%{{opacity:.35}}}}
   @keyframes lsrise{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:translateY(0)}}}}
-  @media (prefers-color-scheme: light){{
-    .c1{{stop-color:#fdfbf7}} .c2{{stop-color:#f5efe4}}
-    .card{{stroke:#e2d7c6}}
-    .pill{{fill:#e9f8ef;stroke:#98d5b1}} .pillT{{fill:#12834b}} .dot{{fill:#0e9f6e}}
-    .title{{fill:#1e192e}} .time{{fill:#5a3bd4}} .meta{{fill:#6c6481}} .dim{{fill:#8a829c}}
-    .tile{{fill:#fffdf9;stroke:#e6dccb}} .tileT{{fill:#2c2540}} .accent{{fill:#6d4ae8}}
-  }}
   @media (prefers-reduced-motion: reduce){{[style*="animation"]{{animation:none !important}}}}
 </style>
 <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="c1"/><stop offset="1" class="c2"/></linearGradient>

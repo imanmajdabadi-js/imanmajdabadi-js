@@ -42,26 +42,22 @@
 <br /><br />
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=imanmajdabadi-js&amp;show_icons=true&amp;theme=midnight-purple&amp;hide_border=true&amp;bg_color=0B0B11&amp;title_color=C4B5FD&amp;text_color=9C9DB3&amp;icon_color=A78BFA&amp;rank_icon=github&amp;custom_title=GitHub+Telemetry" /><source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=imanmajdabadi-js&amp;show_icons=true&amp;hide_border=true&amp;bg_color=FDFBF7&amp;title_color=5B3BE0&amp;text_color=5B5570&amp;icon_color=6D4AFF&amp;rank_icon=github&amp;custom_title=GitHub+Telemetry" /><img src="https://github-readme-stats.vercel.app/api?username=imanmajdabadi-js&amp;show_icons=true&amp;theme=midnight-purple&amp;hide_border=true&amp;bg_color=0B0B11&amp;title_color=C4B5FD&amp;text_color=9C9DB3&amp;icon_color=A78BFA&amp;rank_icon=github&amp;custom_title=GitHub+Telemetry" width="48%" alt="Iman's GitHub stats — stars, commits, PRs and rank" /></picture>&nbsp;
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com/?user=imanmajdabadi-js&amp;theme=midnight-purple&amp;hide_border=true&amp;background=0B0B11&amp;stroke=252536&amp;ring=A78BFA&amp;fire=C4B5FD&amp;currStreakLabel=C4B5FD&amp;sideLabels=9C9DB3&amp;dates=6E6F85&amp;currStreakNum=F4F4FA&amp;sideNums=F4F4FA" /><source media="(prefers-color-scheme: light)" srcset="https://streak-stats.demolab.com/?user=imanmajdabadi-js&amp;hide_border=true&amp;background=FDFBF7&amp;stroke=E2D7C6&amp;ring=6D4AFF&amp;fire=5B3BE0&amp;currStreakLabel=5B3BE0&amp;sideLabels=6C6481&amp;dates=8A829C&amp;currStreakNum=1E192E&amp;sideNums=1E192E" /><img src="https://streak-stats.demolab.com/?user=imanmajdabadi-js&amp;theme=midnight-purple&amp;hide_border=true&amp;background=0B0B11&amp;stroke=252536&amp;ring=A78BFA&amp;fire=C4B5FD&amp;currStreakLabel=C4B5FD&amp;sideLabels=9C9DB3&amp;dates=6E6F85&amp;currStreakNum=F4F4FA&amp;sideNums=F4F4FA" width="48%" alt="Iman's GitHub streak — total contributions, current and longest streak" /></picture>
+  <picture><img src="https://github-readme-stats.vercel.app/api?username=imanmajdabadi-js&amp;show_icons=true&amp;theme=midnight-purple&amp;hide_border=true&amp;bg_color=0B0B11&amp;title_color=C4B5FD&amp;text_color=9C9DB3&amp;icon_color=A78BFA&amp;rank_icon=github&amp;custom_title=GitHub+Telemetry" width="48%" alt="Iman's GitHub stats — stars, commits, PRs and rank" /></picture>&nbsp;
+  <picture><img src="https://streak-stats.demolab.com/?user=imanmajdabadi-js&amp;theme=midnight-purple&amp;hide_border=true&amp;background=0B0B11&amp;stroke=252536&amp;ring=A78BFA&amp;fire=C4B5FD&amp;currStreakLabel=C4B5FD&amp;sideLabels=9C9DB3&amp;dates=6E6F85&amp;currStreakNum=F4F4FA&amp;sideNums=F4F4FA" width="48%" alt="Iman's GitHub streak — total contributions, current and longest streak" /></picture>
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=imanmajdabadi-js&amp;bg_color=0B0B11&amp;color=A78BFA&amp;line=7C5CFF&amp;point=C4B5FD&amp;title_color=C4B5FD&amp;hide_border=true&amp;area=true&amp;area_color=2a1f5e" /><source media="(prefers-color-scheme: light)" srcset="https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=imanmajdabadi-js&amp;bg_color=FDFBF7&amp;color=6D4AFF&amp;line=6D4AFF&amp;point=5B3BE0&amp;title_color=5B3BE0&amp;hide_border=true&amp;area=true&amp;area_color=EDE5FF" /><img src="https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=imanmajdabadi-js&amp;bg_color=0B0B11&amp;color=A78BFA&amp;line=7C5CFF&amp;point=C4B5FD&amp;title_color=C4B5FD&amp;hide_border=true&amp;area=true&amp;area_color=2a1f5e" width="100%" alt="Contribution activity graph" /></picture>
+  <picture><img src="https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=imanmajdabadi-js&amp;bg_color=0B0B11&amp;color=A78BFA&amp;line=7C5CFF&amp;point=C4B5FD&amp;title_color=C4B5FD&amp;hide_border=true&amp;area=true&amp;area_color=2a1f5e" width="100%" alt="Contribution activity graph" /></picture>
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=imanmajdabadi-js&amp;layout=compact&amp;theme=midnight-purple&amp;hide_border=true&amp;bg_color=0B0B11&amp;title_color=C4B5FD&amp;text_color=9C9DB3&amp;langs_count=8" /><source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api/top-langs/?username=imanmajdabadi-js&amp;layout=compact&amp;hide_border=true&amp;bg_color=FDFBF7&amp;title_color=5B3BE0&amp;text_color=5B5570&amp;langs_count=8" /><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=imanmajdabadi-js&amp;layout=compact&amp;theme=midnight-purple&amp;hide_border=true&amp;bg_color=0B0B11&amp;title_color=C4B5FD&amp;text_color=9C9DB3&amp;langs_count=8" width="48%" alt="Most used languages — TypeScript, CSS, JavaScript, HTML, Python" /></picture>&nbsp;
+  <picture><img src="https://github-readme-stats.vercel.app/api/top-langs/?username=imanmajdabadi-js&amp;layout=compact&amp;theme=midnight-purple&amp;hide_border=true&amp;bg_color=0B0B11&amp;title_color=C4B5FD&amp;text_color=9C9DB3&amp;langs_count=8" width="48%" alt="Most used languages — TypeScript, CSS, JavaScript, HTML, Python" /></picture>&nbsp;
   <picture><img src="./assets/focus.svg" width="48%" alt="Currently — building React and Next.js interfaces, exploring AI workflows, open to frontend roles and freelance" /></picture>
 </p>
 
 <br />
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake.svg" />
-  <img src="https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake-dark.svg" width="100%" alt="Snake animation eating the contribution graph" />
-</picture>
+<picture><img src="https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake-dark.svg" width="100%" alt="Snake animation eating the contribution graph" /></picture>
 
 <br /><br />
 
@@ -71,7 +67,7 @@
 
 <br /><br />
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=ts,js,react,nextjs,redux,tailwind,vite,html,css,nodejs,express,postgres,mongodb,prisma,graphql,git,github,figma,storybook,jest,vercel,linux&amp;theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=ts,js,react,nextjs,redux,tailwind,vite,html,css,nodejs,express,postgres,mongodb,prisma,graphql,git,github,figma,storybook,jest,vercel,linux&amp;theme=light" /><img src="https://skillicons.dev/icons?i=ts,js,react,nextjs,redux,tailwind,vite,html,css,nodejs,express,postgres,mongodb,prisma,graphql,git,github,figma,storybook,jest,vercel,linux&amp;theme=dark" width="92%" alt="Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux" /></picture>
+<picture><img src="https://skillicons.dev/icons?i=ts,js,react,nextjs,redux,tailwind,vite,html,css,nodejs,express,postgres,mongodb,prisma,graphql,git,github,figma,storybook,jest,vercel,linux&amp;theme=dark" width="92%" alt="Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux" /></picture>
 
 <br /><br />
 
@@ -166,22 +162,6 @@
 <picture><img src="./assets/quote.svg" width="100%" alt="Quote: I came from law to code — so I care about the rules behind the interface, the logic in the details, and the people using it." /></picture>
 
 <br /><br />
-
-<p align="center">
-  <a href="https://www.imanfarahani.com/"><b>Website</b></a> &nbsp;·&nbsp;
-  <a href="mailto:imanmajdabadifarahani@gmail.com"><b>Email</b></a> &nbsp;·&nbsp;
-  <a href="https://wa.me/989127187925"><b>WhatsApp</b></a> &nbsp;·&nbsp;
-  <a href="https://www.linkedin.com/in/iman-majdabadi-farahani/"><b>LinkedIn</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/imanmajdabadi-js"><b>GitHub</b></a>
-</p>
-
-<p align="center">
-  <sub>Source code:
-  <a href="https://github.com/imanmajdabadi-js/Rooz">Rooz</a> ·
-  <a href="https://github.com/imanmajdabadi-js/peygirino-panel">Peygirino Panel</a> ·
-  <a href="https://github.com/imanmajdabadi-js/idicrop-challenge">IDICorp</a> ·
-  <a href="https://github.com/imanmajdabadi-js/advanced-sticky-note">Advanced Sticky Note</a></sub>
-</p>
 
 <p align="center">
   <sub>Built from scratch with <b>Python → SVG</b> — no templates, no page builders; every pixel is code.<br />

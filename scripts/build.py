@@ -44,122 +44,6 @@ FONT_FACES = [
     ("Space Grotesk", "space-grotesk.woff2", "300 700"),
 ]
 
-# Daylight palette ("parchment & ink"): every dark hex used in generated SVGs is
-# remapped to its light-theme counterpart through CSS attribute selectors, so one
-# SVG file adapts to the viewer's light/dark preference automatically.
-LIGHT_COLOR_MAP = {
-    # surfaces & lines
-    "#11111a": "#fdfbf7",
-    "#0b0b11": "#f5efe4",
-    "#28283a": "#e2d7c6",
-    "#13131d": "#fffdf9",
-    "#14141e": "#fffdf9",
-    "#171722": "#f3ecdf",
-    "#30304a": "#d8cbb8",
-    "#25263a": "#e6dccb",
-    "#232336": "#e9e0d1",
-    "#222234": "#e9e0d1",
-    "#2a2a3e": "#e4dac9",
-    "#2c2c42": "#e0d5c3",
-    "#242438": "#e6dccb",
-    "#1b1631": "#ece4f6",
-    # text
-    "#f5f5fb": "#1e192e",
-    "#f4f4fa": "#1e192e",
-    "#f3f3fb": "#1e192e",
-    "#f1f1fa": "#1e192e",
-    "#f0f0f8": "#1e192e",
-    "#f1f1ff": "#1e192e",
-    "#ececf6": "#241e35",
-    "#e9e9f4": "#241e35",
-    "#e8e8f3": "#241e35",
-    "#e2e2f0": "#2c2540",
-    "#e3e3f0": "#2c2540",
-    "#dcdcea": "#342d49",
-    "#dedeec": "#352e4a",
-    "#d9daeb": "#3d3553",
-    "#cfd0e2": "#554c6a",
-    "#c4c5d8": "#3f3852",
-    "#b9bacd": "#443d58",
-    "#9b9cb6": "#6c6481",
-    "#9596ad": "#6c6481",
-    "#8a8ba2": "#79718c",
-    "#80829a": "#7b738e",
-    "#7c7d94": "#7b738e",
-    "#77788f": "#8a829c",
-    # purple family
-    "#8b5cf6": "#7c5cff",
-    "#7c5cff": "#6a45f2",
-    "#6d4aff": "#6240ea",
-    "#c9bbff": "#5a3bd4",
-    "#c4b5fd": "#6a49de",
-    "#a78bfa": "#6d4ae8",
-    "#b79cff": "#5b3ade",
-    "#f5f3ff": "#231d36",
-    "#ddd1ff": "#8d7fd0",
-    "#d8ccff": "#8e7fd2",
-    "#b7a6ff": "#8a77d6",
-    "#3b2d75": "#e6def5",
-    # violet tints
-    "#1c1636": "#efe8ff",
-    "#221a44": "#ece4ff",
-    "#1c1735": "#efe8ff",
-    "#191433": "#efe8ff",
-    "#231a3d": "#f1ebff",
-    "#3d2d75": "#c7b3f2",
-    "#4c3a8a": "#b8a2ea",
-    "#46338a": "#bca7ee",
-    # sky/blue tints
-    "#102a3a": "#e7f4fb",
-    "#1e4c66": "#a7d2e7",
-    "#102836": "#e7f4fb",
-    "#10203a": "#e8f0fc",
-    "#0f2333": "#e7f1f9",
-    "#1f4d70": "#a6cbe2",
-    "#101f3a": "#e9f0fb",
-    "#2b4f8a": "#a1bae4",
-    "#0d2731": "#e4f6fa",
-    # green tints
-    "#11291c": "#e9f8ef",
-    "#245c3a": "#98d5b1",
-    "#2c6a52": "#9ad2ba",
-    "#101a16": "#eaf6ee",
-    "#22543d": "#a9d8bc",
-    # amber tints
-    "#33270f": "#fbf2dd",
-    "#715a1e": "#dfc183",
-    "#2f2c0f": "#faf5d9",
-    # pink/red tints
-    "#301b3b": "#faecfb",
-    "#6a3a7a": "#d4a8e0",
-    "#331a1a": "#fbedea",
-    "#6e3434": "#e0abab",
-    "#361720": "#fbebee",
-    # neutral tile
-    "#1b1b26": "#f0f0fa",
-    "#3a3a55": "#c6c6dc",
-    # bright semantics
-    "#7dd3fc": "#0e7cae",
-    "#86efac": "#12834b",
-    "#93c5fd": "#1c5bb8",
-    "#f0abfc": "#9e2ba8",
-    "#fbbf24": "#a96d00",
-    "#34d399": "#0e9f6e",
-    "#7ee787": "#13884f",
-    "#a7f3d0": "#116b46",
-    "#fca5a5": "#b83232",
-    "#8fc4ff": "#1b62a8",
-    "#7fe3ff": "#0b7fa5",
-    "#ffe55c": "#9a7600",
-    "#f5c2ff": "#9e2aa8",
-    "#ff9aa4": "#c03546",
-    "#61dafb": "#0e86ad",
-    "#38bdf8": "#0284c7",
-    "#ff4154": "#d92d43",
-    "#f7df1e": "#b59b00",
-    "#3178c6": "#2367b8",
-}
-
 _FONT_SUBSET_CACHE: dict[tuple[str, str], str] = {}
 try:  # optional: subset fonts per SVG to keep each asset tiny
     from fontTools import subset as _ft_subset
@@ -214,9 +98,6 @@ def _svg_chars(svg: str) -> str:
     return "".join(sorted(chars))
 
 
-_KEEP_RE = re.compile(r"<!--KEEP_START-->.*?<!--KEEP_END-->", re.S)
-_COLOR_ATTR_RE = re.compile(r'\b(fill|stroke|stop-color|flood-color)="(#[0-9a-fA-F]{3,8})"')
-
 BASE_CSS = """
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -226,46 +107,14 @@ BASE_CSS = """
 
 
 def keep(inner: str) -> str:
-    """Marks a block that keeps its original dark colours in light mode."""
-    return f"<!--KEEP_START-->{inner}<!--KEEP_END-->"
-
-
-def _theme_css(svg: str) -> str:
-    body = re.sub(r"<style>.*?</style>", "", svg, flags=re.S)
-
-    def pairs(text: str) -> set[tuple[str, str]]:
-        return {(p, c) for p, c in _COLOR_ATTR_RE.findall(text)}
-
-    all_pairs = pairs(body)
-    keep_pairs: set[tuple[str, str]] = set()
-    for m in _KEEP_RE.finditer(body):
-        keep_pairs |= pairs(m.group(0))
-    rules: list[str] = []
-    seen: set[tuple[str, str]] = set()
-    for prop, color in sorted(all_pairs):
-        mapped = LIGHT_COLOR_MAP.get(color.lower())
-        if mapped and mapped.lower() != color.lower() and (prop, color) not in seen:
-            seen.add((prop, color))
-            rules.append(f'[{prop}="{color}"]{{{prop}:{mapped}}}')
-    # special cases: dust stars become ink-violet, Next.js outline darkens, soft shadows
-    rules.append('[fill="#ffffff"][opacity]{fill:#6b5b95}')
-    rules.append('[stroke="#ffffff"][stroke-opacity]{stroke:#2b2540}')
-    rules.append('[flood-color="#000000"]{flood-color:#231a33}')
-    rules.append('[flood-opacity="0.45"]{flood-opacity:0.16}')
-    for prop, color in sorted(keep_pairs):
-        lc = color.lower()
-        if lc in LIGHT_COLOR_MAP:
-            rules.append(f'.keep [{prop}="{color}"]{{{prop}:{color}}}')
-    return "@media (prefers-color-scheme: light){" + "".join(rules) + "}"
+    """Semantic wrapper: blocks that must stay dark regardless of viewer theme."""
+    return inner
 
 
 def finalize_svg(svg: str) -> str:
-    """Wraps protected dark blocks, adds the light-theme CSS and embeds subset fonts."""
-    wrapped = _KEEP_RE.sub(lambda m: f'<g class="keep">{m.group(0)}</g>', svg)
-    tcss = _theme_css(wrapped)
-    fcss = _font_face_css(_svg_chars(wrapped))
-    out = wrapped.replace("/*__FONTS__*/", fcss).replace("/*__THEME_CSS__*/", tcss)
-    return out
+    """Embeds the per-SVG subset fonts. The cosmic palette is theme-independent by design."""
+    fcss = _font_face_css(_svg_chars(svg))
+    return svg.replace("/*__FONTS__*/", fcss).replace("/*__THEME_CSS__*/", "")
 
 
 def svg_open(w: int, h: int, extra_defs: str = "", extra_css: str = "") -> str:
@@ -562,7 +411,7 @@ def build_preloader() -> str:
     # subtle hint
     s.append(
         f'<text x="96" y="108" font-family="{MONO}" font-size="9.3" fill="{DIM}">'
-        "// tip: this profile follows your GitHub theme — try light &amp; dark mode</text>"
+        "// 100% handcrafted SVG · zero templates · zero page builders</text>"
     )
     s.append(f'<text x="876" y="108" text-anchor="end" font-family="{MONO}" font-size="9.3" fill="{DIM}">Tehran, IR · UTC+3:30</text>')
     s.append("</svg>")
@@ -1206,29 +1055,6 @@ SKILLICONS_URL = (
     "https://skillicons.dev/icons?i=ts,js,react,nextjs,redux,tailwind,vite,html,css,nodejs,express,"
     "postgres,mongodb,prisma,graphql,git,github,figma,storybook,jest,vercel,linux&amp;theme=dark"
 )
-STATS_URL_LIGHT = (
-    "https://github-readme-stats.vercel.app/api?username=imanmajdabadi-js"
-    "&amp;show_icons=true&amp;hide_border=true&amp;bg_color=FDFBF7"
-    "&amp;title_color=5B3BE0&amp;text_color=5B5570&amp;icon_color=6D4AFF&amp;rank_icon=github"
-    "&amp;custom_title=GitHub+Telemetry"
-)
-STREAK_URL_LIGHT = (
-    "https://streak-stats.demolab.com/?user=imanmajdabadi-js&amp;hide_border=true"
-    "&amp;background=FDFBF7&amp;stroke=E2D7C6&amp;ring=6D4AFF&amp;fire=5B3BE0"
-    "&amp;currStreakLabel=5B3BE0&amp;sideLabels=6C6481&amp;dates=8A829C"
-    "&amp;currStreakNum=1E192E&amp;sideNums=1E192E"
-)
-ACTIVITY_URL_LIGHT = (
-    "https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=imanmajdabadi-js"
-    "&amp;bg_color=FDFBF7&amp;color=6D4AFF&amp;line=6D4AFF&amp;point=5B3BE0&amp;title_color=5B3BE0"
-    "&amp;hide_border=true&amp;area=true&amp;area_color=EDE5FF"
-)
-LANGS_URL_LIGHT = (
-    "https://github-readme-stats.vercel.app/api/top-langs/?username=imanmajdabadi-js"
-    "&amp;layout=compact&amp;hide_border=true&amp;bg_color=FDFBF7"
-    "&amp;title_color=5B3BE0&amp;text_color=5B5570&amp;langs_count=8"
-)
-SKILLICONS_URL_LIGHT = SKILLICONS_URL.replace("&amp;theme=dark", "&amp;theme=light")
 LIVE_STATUS_URL = (
     "https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/status/live-status.svg"
 )
@@ -1238,16 +1064,6 @@ def pic(src: str, alt: str, width: str | None = None) -> str:
     """Static image wrapped in <picture> so GitHub does not auto-link it to the file blob."""
     w = f' width="{width}"' if width else ""
     return f'<picture><img src="{src}"{w} alt="{esc(alt)}" /></picture>'
-
-
-def dual_pic(dark_src: str, light_src: str, alt: str, width: str | None = None) -> str:
-    """External widget that has separate dark/light renditions (our own SVGs adapt internally)."""
-    w = f' width="{width}"' if width else ""
-    return (
-        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark_src}" />'
-        f'<source media="(prefers-color-scheme: light)" srcset="{light_src}" />'
-        f'<img src="{dark_src}"{w} alt="{esc(alt)}" /></picture>'
-    )
 
 
 def case_file_html() -> str:
@@ -1329,26 +1145,22 @@ def build_readme() -> str:
 <br /><br />
 
 <p align="center">
-  {dual_pic(STATS_URL, STATS_URL_LIGHT, "Iman's GitHub stats — stars, commits, PRs and rank", "48%")}&nbsp;
-  {dual_pic(STREAK_URL, STREAK_URL_LIGHT, "Iman's GitHub streak — total contributions, current and longest streak", "48%")}
+  {pic(STATS_URL, "Iman's GitHub stats — stars, commits, PRs and rank", "48%")}&nbsp;
+  {pic(STREAK_URL, "Iman's GitHub streak — total contributions, current and longest streak", "48%")}
 </p>
 
 <p align="center">
-  {dual_pic(ACTIVITY_URL, ACTIVITY_URL_LIGHT, "Contribution activity graph", "100%")}
+  {pic(ACTIVITY_URL, "Contribution activity graph", "100%")}
 </p>
 
 <p align="center">
-  {dual_pic(LANGS_URL, LANGS_URL_LIGHT, "Most used languages — TypeScript, CSS, JavaScript, HTML, Python", "48%")}&nbsp;
+  {pic(LANGS_URL, "Most used languages — TypeScript, CSS, JavaScript, HTML, Python", "48%")}&nbsp;
   {pic("./assets/focus.svg", "Currently — building React and Next.js interfaces, exploring AI workflows, open to frontend roles and freelance", "48%")}
 </p>
 
 <br />
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake.svg" />
-  <img src="https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake-dark.svg" width="100%" alt="Snake animation eating the contribution graph" />
-</picture>
+{pic("https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/output/github-snake-dark.svg", "Snake animation eating the contribution graph", "100%")}
 
 <br /><br />
 
@@ -1358,7 +1170,7 @@ def build_readme() -> str:
 
 <br /><br />
 
-{dual_pic(SKILLICONS_URL, SKILLICONS_URL_LIGHT, "Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux", "92%")}
+{pic(SKILLICONS_URL, "Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux", "92%")}
 
 <br /><br />
 
@@ -1407,22 +1219,6 @@ def build_readme() -> str:
 {pic("./assets/quote.svg", "Quote: I came from law to code — so I care about the rules behind the interface, the logic in the details, and the people using it.", "100%")}
 
 <br /><br />
-
-<p align="center">
-  <a href="https://www.imanfarahani.com/"><b>Website</b></a> &nbsp;·&nbsp;
-  <a href="mailto:imanmajdabadifarahani@gmail.com"><b>Email</b></a> &nbsp;·&nbsp;
-  <a href="https://wa.me/989127187925"><b>WhatsApp</b></a> &nbsp;·&nbsp;
-  <a href="https://www.linkedin.com/in/iman-majdabadi-farahani/"><b>LinkedIn</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/imanmajdabadi-js"><b>GitHub</b></a>
-</p>
-
-<p align="center">
-  <sub>Source code:
-  <a href="https://github.com/imanmajdabadi-js/Rooz">Rooz</a> ·
-  <a href="https://github.com/imanmajdabadi-js/peygirino-panel">Peygirino Panel</a> ·
-  <a href="https://github.com/imanmajdabadi-js/idicrop-challenge">IDICorp</a> ·
-  <a href="https://github.com/imanmajdabadi-js/advanced-sticky-note">Advanced Sticky Note</a></sub>
-</p>
 
 <p align="center">
   <sub>Built from scratch with <b>Python → SVG</b> — no templates, no page builders; every pixel is code.<br />
