@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import math
 import random
+import re
 from pathlib import Path
 from xml.sax.saxutils import escape as esc
 
@@ -37,30 +38,241 @@ DISPLAY = "'Space Grotesk','Segoe UI','Helvetica Neue',Arial,sans-serif"
 SANS = "'Inter','Segoe UI','Helvetica Neue',Arial,sans-serif"
 MONO = "'JetBrains Mono',ui-monospace,Consolas,'Courier New',monospace"
 
+FONT_FACES = [
+    ("Inter", "inter.woff2", "100 900"),
+    ("JetBrains Mono", "jetbrains-mono.woff2", "100 800"),
+    ("Space Grotesk", "space-grotesk.woff2", "300 700"),
+]
 
-def _font_face(family: str, filename: str, weight: str) -> str:
-    data = base64.b64encode((FONTS / filename).read_bytes()).decode("ascii")
-    return (
-        f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{weight};"
-        f"src:url(data:font/woff2;base64,{data}) format('woff2');}}"
-    )
+# Daylight palette ("parchment & ink"): every dark hex used in generated SVGs is
+# remapped to its light-theme counterpart through CSS attribute selectors, so one
+# SVG file adapts to the viewer's light/dark preference automatically.
+LIGHT_COLOR_MAP = {
+    # surfaces & lines
+    "#11111a": "#fdfbf7",
+    "#0b0b11": "#f5efe4",
+    "#28283a": "#e2d7c6",
+    "#13131d": "#fffdf9",
+    "#14141e": "#fffdf9",
+    "#171722": "#f3ecdf",
+    "#30304a": "#d8cbb8",
+    "#25263a": "#e6dccb",
+    "#232336": "#e9e0d1",
+    "#222234": "#e9e0d1",
+    "#2a2a3e": "#e4dac9",
+    "#2c2c42": "#e0d5c3",
+    "#242438": "#e6dccb",
+    "#1b1631": "#ece4f6",
+    # text
+    "#f5f5fb": "#1e192e",
+    "#f4f4fa": "#1e192e",
+    "#f3f3fb": "#1e192e",
+    "#f1f1fa": "#1e192e",
+    "#f0f0f8": "#1e192e",
+    "#f1f1ff": "#1e192e",
+    "#ececf6": "#241e35",
+    "#e9e9f4": "#241e35",
+    "#e8e8f3": "#241e35",
+    "#e2e2f0": "#2c2540",
+    "#e3e3f0": "#2c2540",
+    "#dcdcea": "#342d49",
+    "#dedeec": "#352e4a",
+    "#d9daeb": "#3d3553",
+    "#cfd0e2": "#554c6a",
+    "#c4c5d8": "#3f3852",
+    "#b9bacd": "#443d58",
+    "#9b9cb6": "#6c6481",
+    "#9596ad": "#6c6481",
+    "#8a8ba2": "#79718c",
+    "#80829a": "#7b738e",
+    "#7c7d94": "#7b738e",
+    "#77788f": "#8a829c",
+    # purple family
+    "#8b5cf6": "#7c5cff",
+    "#7c5cff": "#6a45f2",
+    "#6d4aff": "#6240ea",
+    "#c9bbff": "#5a3bd4",
+    "#c4b5fd": "#6a49de",
+    "#a78bfa": "#6d4ae8",
+    "#b79cff": "#5b3ade",
+    "#f5f3ff": "#231d36",
+    "#ddd1ff": "#8d7fd0",
+    "#d8ccff": "#8e7fd2",
+    "#b7a6ff": "#8a77d6",
+    "#3b2d75": "#e6def5",
+    # violet tints
+    "#1c1636": "#efe8ff",
+    "#221a44": "#ece4ff",
+    "#1c1735": "#efe8ff",
+    "#191433": "#efe8ff",
+    "#231a3d": "#f1ebff",
+    "#3d2d75": "#c7b3f2",
+    "#4c3a8a": "#b8a2ea",
+    "#46338a": "#bca7ee",
+    # sky/blue tints
+    "#102a3a": "#e7f4fb",
+    "#1e4c66": "#a7d2e7",
+    "#102836": "#e7f4fb",
+    "#10203a": "#e8f0fc",
+    "#0f2333": "#e7f1f9",
+    "#1f4d70": "#a6cbe2",
+    "#101f3a": "#e9f0fb",
+    "#2b4f8a": "#a1bae4",
+    "#0d2731": "#e4f6fa",
+    # green tints
+    "#11291c": "#e9f8ef",
+    "#245c3a": "#98d5b1",
+    "#2c6a52": "#9ad2ba",
+    "#101a16": "#eaf6ee",
+    "#22543d": "#a9d8bc",
+    # amber tints
+    "#33270f": "#fbf2dd",
+    "#715a1e": "#dfc183",
+    "#2f2c0f": "#faf5d9",
+    # pink/red tints
+    "#301b3b": "#faecfb",
+    "#6a3a7a": "#d4a8e0",
+    "#331a1a": "#fbedea",
+    "#6e3434": "#e0abab",
+    "#361720": "#fbebee",
+    # neutral tile
+    "#1b1b26": "#f0f0fa",
+    "#3a3a55": "#c6c6dc",
+    # bright semantics
+    "#7dd3fc": "#0e7cae",
+    "#86efac": "#12834b",
+    "#93c5fd": "#1c5bb8",
+    "#f0abfc": "#9e2ba8",
+    "#fbbf24": "#a96d00",
+    "#34d399": "#0e9f6e",
+    "#7ee787": "#13884f",
+    "#a7f3d0": "#116b46",
+    "#fca5a5": "#b83232",
+    "#8fc4ff": "#1b62a8",
+    "#7fe3ff": "#0b7fa5",
+    "#ffe55c": "#9a7600",
+    "#f5c2ff": "#9e2aa8",
+    "#ff9aa4": "#c03546",
+    "#61dafb": "#0e86ad",
+    "#38bdf8": "#0284c7",
+    "#ff4154": "#d92d43",
+    "#f7df1e": "#b59b00",
+    "#3178c6": "#2367b8",
+}
+
+_FONT_SUBSET_CACHE: dict[tuple[str, str], str] = {}
+try:  # optional: subset fonts per SVG to keep each asset tiny
+    from fontTools import subset as _ft_subset
+    from fontTools.ttLib import TTFont as _TTFont
+
+    _HAVE_FONTTOOLS = True
+except Exception:  # pragma: no cover
+    _HAVE_FONTTOOLS = False
 
 
-def font_css() -> str:
-    return "".join(
-        [
-            _font_face("Inter", "inter.woff2", "100 900"),
-            _font_face("JetBrains Mono", "jetbrains-mono.woff2", "100 800"),
-            _font_face("Space Grotesk", "space-grotesk.woff2", "300 700"),
-        ]
-    )
+def _font_bytes_subset(filename: str, chars: str) -> bytes:
+    from io import BytesIO
+
+    font = _TTFont(FONTS / filename)
+    opts = _ft_subset.Options()
+    opts.flavor = "woff2"
+    opts.layout_features = ["*"]
+    sub = _ft_subset.Subsetter(options=opts)
+    sub.populate(text=chars)
+    sub.subset(font)
+    font.flavor = "woff2"
+    buf = BytesIO()
+    font.save(buf)
+    return buf.getvalue()
+
+
+def _font_face_css(chars: str) -> str:
+    out = []
+    for family, filename, weight in FONT_FACES:
+        ck = (filename, chars)
+        if ck not in _FONT_SUBSET_CACHE:
+            if _HAVE_FONTTOOLS:
+                raw = _font_bytes_subset(filename, chars)
+            else:
+                raw = (FONTS / filename).read_bytes()
+            _FONT_SUBSET_CACHE[ck] = base64.b64encode(raw).decode("ascii")
+        data = _FONT_SUBSET_CACHE[ck]
+        out.append(
+            f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{weight};"
+            f"src:url(data:font/woff2;base64,{data}) format('woff2');}}"
+        )
+    return "".join(out)
+
+
+def _svg_chars(svg: str) -> str:
+    import html as _html
+
+    body = re.sub(r"<style>.*?</style>", "", svg, flags=re.S)
+    body = _html.unescape(re.sub(r"<[^>]+>", " ", body))
+    chars = {c for c in body if c >= " " and c != "\x7f"}
+    chars |= set(" 0123456789")
+    return "".join(sorted(chars))
+
+
+_KEEP_RE = re.compile(r"<!--KEEP_START-->.*?<!--KEEP_END-->", re.S)
+_COLOR_ATTR_RE = re.compile(r'\b(fill|stroke|stop-color|flood-color)="(#[0-9a-fA-F]{3,8})"')
+
+BASE_CSS = """
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes bounceY{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@media (prefers-reduced-motion: reduce){[style*="animation"]{animation:none !important}}
+"""
+
+
+def keep(inner: str) -> str:
+    """Marks a block that keeps its original dark colours in light mode."""
+    return f"<!--KEEP_START-->{inner}<!--KEEP_END-->"
+
+
+def _theme_css(svg: str) -> str:
+    body = re.sub(r"<style>.*?</style>", "", svg, flags=re.S)
+
+    def pairs(text: str) -> set[tuple[str, str]]:
+        return {(p, c) for p, c in _COLOR_ATTR_RE.findall(text)}
+
+    all_pairs = pairs(body)
+    keep_pairs: set[tuple[str, str]] = set()
+    for m in _KEEP_RE.finditer(body):
+        keep_pairs |= pairs(m.group(0))
+    rules: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for prop, color in sorted(all_pairs):
+        mapped = LIGHT_COLOR_MAP.get(color.lower())
+        if mapped and mapped.lower() != color.lower() and (prop, color) not in seen:
+            seen.add((prop, color))
+            rules.append(f'[{prop}="{color}"]{{{prop}:{mapped}}}')
+    # special cases: dust stars become ink-violet, Next.js outline darkens, soft shadows
+    rules.append('[fill="#ffffff"][opacity]{fill:#6b5b95}')
+    rules.append('[stroke="#ffffff"][stroke-opacity]{stroke:#2b2540}')
+    rules.append('[flood-color="#000000"]{flood-color:#231a33}')
+    rules.append('[flood-opacity="0.45"]{flood-opacity:0.16}')
+    for prop, color in sorted(keep_pairs):
+        lc = color.lower()
+        if lc in LIGHT_COLOR_MAP:
+            rules.append(f'.keep [{prop}="{color}"]{{{prop}:{color}}}')
+    return "@media (prefers-color-scheme: light){" + "".join(rules) + "}"
+
+
+def finalize_svg(svg: str) -> str:
+    """Wraps protected dark blocks, adds the light-theme CSS and embeds subset fonts."""
+    wrapped = _KEEP_RE.sub(lambda m: f'<g class="keep">{m.group(0)}</g>', svg)
+    tcss = _theme_css(wrapped)
+    fcss = _font_face_css(_svg_chars(wrapped))
+    out = wrapped.replace("/*__FONTS__*/", fcss).replace("/*__THEME_CSS__*/", tcss)
+    return out
 
 
 def svg_open(w: int, h: int, extra_defs: str = "", extra_css: str = "") -> str:
-    css = font_css() + extra_css
+    css = BASE_CSS + extra_css
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" fill="none">
 <defs>
-<style>{css}</style>
+<style>{css}/*__FONTS__*//*__THEME_CSS__*/</style>
 <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{CARD_A}"/><stop offset="1" stop-color="{CARD_B}"/></linearGradient>
 <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6d4aff"/></linearGradient>
 <linearGradient id="purpleText" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f5f3ff"/><stop offset="1" stop-color="#b79cff"/></linearGradient>
@@ -231,6 +443,132 @@ def constellation(cx: float, cy: float, scale: float) -> str:
     return "".join(out)
 
 
+# ------------------------------------------------------------------ PRELOADER (900 x 130)
+def build_preloader() -> str:
+    W, H = 900, 130
+    T = 4.4
+    css: list[str] = [
+        "/*__PRELOADER_CSS__*/",
+        "@keyframes preSpinFade{0%,86%{opacity:1}94%,100%{opacity:0}}",
+        "@keyframes glyphLaw{0%,42%{opacity:1}50%,92%{opacity:0}100%{opacity:1}}",
+        "@keyframes glyphCode{0%,42%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}",
+        "@keyframes preCheck{0%{opacity:0;transform:scale(.55)}60%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}",
+        "@keyframes statusPulse{0%,100%{opacity:1}50%{opacity:.35}}",
+    ]
+    logs = [
+        "[ OK ]  law degree parsed — LL.B. &amp; LL.M. · International Law",
+        "[ OK ]  git switch -c frontend --from law  (2023)",
+        "[ OK ]  4 live products deployed to production",
+        "[ OK ]  stack mounted: React · TypeScript · Next.js · AI",
+        "[ OK ]  profile ready — welcome, visitor. Scroll to explore ↓",
+    ]
+    slots = [(0.15, 0.78), (0.80, 1.40), (1.42, 2.02), (2.04, 2.64), (2.66, T)]
+    for i, (t0, t1) in enumerate(slots):
+        p0 = t0 / T * 100
+        p1 = (t0 + 0.06) / T * 100
+        if i < len(slots) - 1:
+            p2 = (t1 - 0.06) / T * 100
+            p3 = t1 / T * 100
+            css.append(
+                f"@keyframes preLog{i}{{0%,{p0:.1f}%{{opacity:0}}{p1:.1f}%,{p2:.1f}%{{opacity:1}}{p3:.1f}%,100%{{opacity:0}}}}"
+            )
+        else:
+            css.append(
+                f"@keyframes preLog{i}{{0%,{p0:.1f}%{{opacity:0}}{p1:.1f}%,100%{{opacity:1}}}}"
+            )
+    # percentage counter (6 steps over 3.4s)
+    pcts = [("0%", 0.0), ("17%", 0.6), ("35%", 1.2), ("53%", 1.8), ("71%", 2.4), ("100%", 3.2)]
+    PT = 3.4
+    for i, (_, t0) in enumerate(pcts):
+        p0 = t0 / PT * 100
+        p1 = min(100.0, p0 + 3.0)
+        if i < len(pcts) - 1:
+            p2 = min(99.0, ((pcts[i + 1][1] - 0.04) / PT) * 100 - 2.5)
+            p3 = min(100.0, ((pcts[i + 1][1] - 0.04) / PT) * 100)
+            css.append(
+                f"@keyframes prePct{i}{{0%,{max(0.0, p0 - 0.01):.1f}%{{opacity:0}}{p1:.1f}%,{max(p1, p2):.1f}%{{opacity:1}}{max(p1 + 0.1, p3):.1f}%,100%{{opacity:0}}}}"
+            )
+        else:
+            css.append(
+                f"@keyframes prePct{i}{{0%,{max(0.0, p0 - 0.01):.1f}%{{opacity:0}}{p1:.1f}%,100%{{opacity:1}}}}"
+            )
+    css = "".join(c for c in css if c != "/*__PRELOADER_CSS__*/")
+    s = [svg_open(W, H, extra_css=css)]
+    s.append(card_rect(W, H, rx=18))
+    s.append('<ellipse cx="70" cy="6" rx="220" ry="90" fill="url(#glow)" opacity="0.4"/>')
+
+    # spinner (law § <-> code </>) that settles into a verified check
+    sp = []
+    sp.append('<circle cx="54" cy="62" r="20" stroke="#25263a" stroke-width="3" fill="none"/>')
+    sp.append(
+        '<g><animateTransform attributeName="transform" type="rotate" from="0 54 62" to="360 54 62" '
+        'dur="1.05s" repeatCount="indefinite"/>'
+        '<circle cx="54" cy="62" r="20" stroke="url(#ring)" stroke-width="3.4" stroke-linecap="round" '
+        'stroke-dasharray="30 96" fill="none"/></g>'
+    )
+    sp.append(
+        f'<text x="54" y="66.6" text-anchor="middle" font-family="{MONO}" font-size="13" font-weight="700" '
+        f'fill="{PURPLE_PALE}" style="animation:glyphLaw 1.9s ease-in-out infinite">§</text>'
+    )
+    sp.append(
+        f'<text x="54" y="66.6" text-anchor="middle" font-family="{MONO}" font-size="11.5" font-weight="700" '
+        f'fill="{PURPLE_PALE}" opacity="0" style="animation:glyphCode 1.9s ease-in-out infinite">&lt;/&gt;</text>'
+    )
+    s.append(f'<g style="animation:preSpinFade {T}s linear both">{"".join(sp)}</g>')
+
+    s.append(
+        '<g style="transform-box:fill-box;transform-origin:center;animation:preCheck .5s cubic-bezier(.2,1.5,.4,1) 3.85s both">'
+        '<circle cx="54" cy="62" r="20" fill="#11291c" stroke="#245c3a" stroke-width="1.8"/>'
+        '<path d="M45.5 62.6l6 6 11.5-13" stroke="#86efac" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<circle cx="54" cy="62" r="20" stroke="#34d399" stroke-width="1.5" fill="none" opacity="0">'
+        '<animate attributeName="r" values="20;28" dur="1.8s" repeatCount="indefinite"/>'
+        '<animate attributeName="opacity" values="0.55;0" dur="1.8s" repeatCount="indefinite"/>'
+        "</circle></g>"
+    )
+
+    # header row
+    s.append(f'<text x="96" y="35" font-family="{DISPLAY}" font-size="16.5" font-weight="700" fill="{TEXT}">IMAN.OS</text>')
+    s.append(f'<text x="182" y="34" font-family="{MONO}" font-size="10.4" fill="{MUTED}">// boot sequence</text>')
+    s.append(f'<text x="876" y="34" text-anchor="end" font-family="{MONO}" font-size="9.6" fill="{DIM}">imanmajdabadi-js · profile v2026</text>')
+
+    # cycling boot log
+    for i, line in enumerate(logs):
+        ok, rest = line.split("  ", 1)
+        base_op = "0" if i < len(slots) - 1 else "1"
+        s.append(
+            f'<text x="96" y="64" font-family="{MONO}" font-size="11.6" fill="#e2e2f0" opacity="{base_op}" '
+            f'style="animation:preLog{i} {T}s linear both"><tspan fill="{GREEN}" font-weight="600">{ok}</tspan>  {rest}</text>'
+        )
+
+    # progress bar + percentage
+    s.append('<rect x="96" y="82" width="560" height="6" rx="3" fill="#25263a"/>')
+    s.append(
+        '<rect x="96" y="82" width="0" height="6" rx="3" fill="url(#purple)">'
+        '<animate attributeName="width" values="0;560" keyTimes="0;1" calcMode="spline" keySplines="0.25 0.1 0.25 1" dur="3.4s" fill="freeze"/>'
+        "</rect>"
+    )
+    for i, (label, _) in enumerate(pcts):
+        base_op = "1" if i == len(pcts) - 1 else "0"
+        s.append(
+            f'<text x="668" y="88.5" font-family="{MONO}" font-size="11" font-weight="600" fill="{PURPLE_PALE}" '
+            f'opacity="{base_op}" style="animation:prePct{i} {PT}s linear both">{label}</text>'
+        )
+
+    # availability pill (right)
+    s.append('<rect x="696" y="58" width="180" height="28" rx="14" fill="#101a16" stroke="#22543d"/>')
+    s.append('<circle cx="714" cy="72" r="3.3" fill="#34d399" style="animation:statusPulse 1.8s ease-in-out infinite"/>')
+    s.append(f'<text x="724" y="75.8" font-family="{MONO}" font-size="9.4" font-weight="600" fill="#a7f3d0">OPEN TO WORK · REMOTE</text>')
+
+    # subtle hint
+    s.append(
+        f'<text x="96" y="108" font-family="{MONO}" font-size="9.3" fill="{DIM}">'
+        "// tip: this profile follows your GitHub theme — try light &amp; dark mode</text>"
+    )
+    s.append(f'<text x="876" y="108" text-anchor="end" font-family="{MONO}" font-size="9.3" fill="{DIM}">Tehran, IR · UTC+3:30</text>')
+    s.append("</svg>")
+    return "".join(s)
+
+
 # ------------------------------------------------------------------ HERO (900 x 520)
 HERO_CSS = """
 @keyframes twinkle{0%,100%{opacity:.18}50%{opacity:.95}}
@@ -240,6 +578,9 @@ HERO_CSS = """
 @keyframes sweep{0%{transform:translateY(0)}100%{transform:translateY(216px)}}
 @keyframes glowPulse{0%,100%{opacity:.15}50%{opacity:.65}}
 @keyframes tpulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes driftA{0%{transform:translate(0,0)}100%{transform:translate(-46px,26px)}}
+@keyframes driftB{0%{transform:translate(0,0)}100%{transform:translate(36px,-30px)}}
+@keyframes driftC{0%{transform:translate(0,0)}100%{transform:translate(-24px,-22px)}}
 """
 
 
@@ -249,6 +590,9 @@ def build_hero() -> str:
         '<linearGradient id="sweepGrad" x1="0" y1="0" x2="0" y2="1">'
         '<stop offset="0" stop-color="#8b5cf6" stop-opacity="0"/><stop offset="0.5" stop-color="#a78bfa" stop-opacity="0.15"/>'
         '<stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>'
+        '<radialGradient id="auroraA"><stop offset="0" stop-color="#7c5cff" stop-opacity="0.36"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient>'
+        '<radialGradient id="auroraB"><stop offset="0" stop-color="#38bdf8" stop-opacity="0.22"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>'
+        '<radialGradient id="auroraC"><stop offset="0" stop-color="#f0abfc" stop-opacity="0.2"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></radialGradient>'
         '<clipPath id="heroRightClip"><rect x="300" y="10" width="590" height="500" rx="16"/></clipPath>'
         '<clipPath id="termClip"><rect x="628" y="204" width="242" height="252" rx="13"/></clipPath>'
     )
@@ -258,13 +602,15 @@ def build_hero() -> str:
     s.append(f'<ellipse cx="610" cy="10" rx="360" ry="170" fill="url(#glow)" opacity="0.55"/>')
 
     # ---------------- left rail
+    s.append('<circle cx="58" cy="58" r="37" stroke="#3d2d75" stroke-width="1" stroke-dasharray="2 6" opacity="0.7"/>')
+    s.append('<g><animateTransform attributeName="transform" type="rotate" from="0 58 58" to="360 58 58" dur="10s" repeatCount="indefinite"/><circle cx="58" cy="21" r="2.3" fill="#a78bfa"/></g>')
     s.append(avatar(58, 58, 30))
     s.append(f'<text x="102" y="53" font-family="{DISPLAY}" font-size="14.5" font-weight="600" letter-spacing="2.2" fill="#f0f0f8">IMAN FARAHANI</text>')
     s.append(f'<text x="102" y="72" font-family="{SANS}" font-size="10" font-weight="500" letter-spacing="1.3" fill="{PURPLE_L}">FRONTEND DEV · TEHRAN</text>')
 
-    s.append(f'<text x="26" y="140" font-family="{DISPLAY}" font-size="37" font-weight="700" fill="{TEXT}">Frontend</text>')
-    s.append(f'<text x="26" y="183" font-family="{DISPLAY}" font-size="37" font-weight="700" fill="{TEXT}">Developer &amp;</text>')
-    s.append(f'<text x="26" y="226" font-family="{DISPLAY}" font-size="37" font-weight="700" fill="url(#purpleText)">AI Builder</text>')
+    s.append(f'<text x="26" y="140" font-family="{DISPLAY}" font-size="37" font-weight="700" fill="{TEXT}" style="animation:rise .7s cubic-bezier(.2,.7,.2,1) both">Frontend</text>')
+    s.append(f'<text x="26" y="183" font-family="{DISPLAY}" font-size="37" font-weight="700" fill="{TEXT}" style="animation:rise .7s .07s cubic-bezier(.2,.7,.2,1) both">Developer &amp;</text>')
+    s.append(f'<text x="26" y="226" font-family="{DISPLAY}" font-size="37" font-weight="700" fill="url(#purpleText)" style="animation:rise .7s .14s cubic-bezier(.2,.7,.2,1) both">AI Builder</text>')
 
     desc = [
         "Precise, performant interfaces",
@@ -286,6 +632,9 @@ def build_hero() -> str:
 
     # ---------------- right stage
     s.append('<g clip-path="url(#heroRightClip)">')
+    s.append('<g style="animation:driftA 13s ease-in-out infinite alternate"><ellipse cx="700" cy="132" rx="240" ry="140" fill="url(#auroraA)"/></g>')
+    s.append('<g style="animation:driftB 16s ease-in-out infinite alternate"><ellipse cx="830" cy="360" rx="220" ry="150" fill="url(#auroraB)"/></g>')
+    s.append('<g style="animation:driftC 19s ease-in-out infinite alternate"><ellipse cx="470" cy="430" rx="200" ry="120" fill="url(#auroraC)"/></g>')
     s.append(starfield(890, 510, seed=11, count=92, x0=300, animated=True))
     s.append(constellation(612, 46, 0.44))
     s.append(f'<g style="animation:floaty 7s ease-in-out infinite">{polyhedron(812, 112, 38, (0.5, 0.35), 0.42)}</g>')
@@ -302,8 +651,8 @@ def build_hero() -> str:
     s.append(f'<text x="764" y="46" font-family="{SANS}" font-size="11" font-weight="500" fill="#a7f3d0">Available for work</text>')
 
     # headline
-    s.append(f'<text x="322" y="142" font-family="{DISPLAY}" font-size="40" font-weight="700" fill="{TEXT}">Frontend Developer</text>')
-    s.append(f'<text x="322" y="190" font-family="{DISPLAY}" font-size="40" font-weight="700" fill="{TEXT}"><tspan fill="{PURPLE_L}">&amp;</tspan> Creative Engineer</text>')
+    s.append(f'<text x="322" y="142" font-family="{DISPLAY}" font-size="40" font-weight="700" fill="{TEXT}" style="animation:rise .75s .12s cubic-bezier(.2,.7,.2,1) both">Frontend Developer</text>')
+    s.append(f'<text x="322" y="190" font-family="{DISPLAY}" font-size="40" font-weight="700" fill="{TEXT}" style="animation:rise .75s .2s cubic-bezier(.2,.7,.2,1) both"><tspan fill="{PURPLE_L}">&amp;</tspan> Creative Engineer</text>')
 
     sub = [
         "I architect and ship accessible,",
@@ -328,8 +677,7 @@ def build_hero() -> str:
     s.append('<rect x="318" y="348" width="296" height="50" rx="15" fill="none" stroke="#8b5cf6" style="animation:glowPulse 3.2s ease-in-out infinite"/>')
     s.append(f'<rect x="322" y="352" width="288" height="42" rx="11" fill="url(#purple)" filter="url(#shadow)"/>')
     s.append(f'<text x="466" y="378" text-anchor="middle" font-family="{SANS}" font-size="13.6" font-weight="600" fill="#ffffff">Visit imanfarahani.com  →</text>')
-    s.append(f'<rect x="322" y="402" width="152" height="38" rx="10" fill="#14141e" stroke="#34344e"/>')
-    s.append(f'<text x="398" y="426" text-anchor="middle" font-family="{SANS}" font-size="12.8" font-weight="500" fill="#e3e3f0">View projects</text>')
+    s.append(f'<text x="322" y="425" font-family="{SANS}" font-size="11.8" font-weight="500" fill="{MUTED}"><tspan fill="{PURPLE_PALE}" font-weight="700">4</tspan> live products &#160;·&#160; <tspan fill="{PURPLE_PALE}" font-weight="700">4</tspan> teams &#160;·&#160; <tspan fill="{PURPLE_PALE}" font-weight="700">#1</tspan> bootcamp</text>')
     s.append(f'<text x="322" y="470" font-family="{MONO}" font-size="10.5" fill="{DIM}">portfolio: www.imanfarahani.com</text>')
 
     # terminal window
@@ -358,8 +706,10 @@ def build_hero() -> str:
     t.append(f'<text x="640" y="{cy}" font-family="{MONO}" font-size="10.6" fill="{GREEN}">$</text>')
     t.append(f'<rect x="651" y="{cy - 10}" width="6" height="12" fill="{PURPLE_L}" style="animation:blink 1.1s steps(1) infinite"/>')
     t.append('<g clip-path="url(#termClip)"><rect x="630" y="232" width="238" height="32" fill="url(#sweepGrad)" style="animation:sweep 5.5s linear infinite"/></g>')
-    s.append("".join(t))
+    s.append(keep("".join(t)))
 
+    s.append(f'<text x="749" y="482" text-anchor="middle" font-family="{MONO}" font-size="9.2" letter-spacing="1.6" fill="{DIM}">SCROLL TO EXPLORE</text>')
+    s.append(f'<g style="animation:bounceY 1.8s ease-in-out infinite"><path d="M743 490l6 6 6-6" stroke="{PURPLE_L}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>')
     s.append("</svg>")
     return "".join(s)
 
@@ -411,11 +761,12 @@ def build_achievements() -> str:
     for i, (glyph, gcolor, tint, accent, value, label) in enumerate(tiles):
         x = 20 + i * (tw + gap)
         cx = x + tw / 2
-        s.append(f'<rect x="{x:.1f}" y="{y}" width="{tw:.1f}" height="86" rx="12" fill="#13131d" stroke="#25263a"/>')
-        s.append(f'<circle cx="{cx:.1f}" cy="{y + 21}" r="12" fill="{tint}" stroke="{accent}"/>')
-        s.append(f'<text x="{cx:.1f}" y="{y + 25}" text-anchor="middle" font-family="{DISPLAY}" font-size="11.5" font-weight="700" fill="{gcolor}">{glyph}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{y + 52}" text-anchor="middle" font-family="{DISPLAY}" font-size="20" font-weight="700" fill="{TEXT}">{value}</text>')
-        s.append(f'<text x="{cx:.1f}" y="{y + 70}" text-anchor="middle" font-family="{SANS}" font-size="9.8" fill="{MUTED}">{label}</text>')
+        tb = [f'<rect x="{x:.1f}" y="{y}" width="{tw:.1f}" height="86" rx="12" fill="#13131d" stroke="#25263a"/>']
+        tb.append(f'<circle cx="{cx:.1f}" cy="{y + 21}" r="12" fill="{tint}" stroke="{accent}"/>')
+        tb.append(f'<text x="{cx:.1f}" y="{y + 25}" text-anchor="middle" font-family="{DISPLAY}" font-size="11.5" font-weight="700" fill="{gcolor}">{glyph}</text>')
+        tb.append(f'<text x="{cx:.1f}" y="{y + 52}" text-anchor="middle" font-family="{DISPLAY}" font-size="20" font-weight="700" fill="{TEXT}">{value}</text>')
+        tb.append(f'<text x="{cx:.1f}" y="{y + 70}" text-anchor="middle" font-family="{SANS}" font-size="9.8" fill="{MUTED}">{label}</text>')
+        s.append(f'<g style="animation:rise .55s cubic-bezier(.2,.7,.2,1) {i * 0.07:.2f}s both">{"".join(tb)}</g>')
     s.append("</svg>")
     return "".join(s)
 
@@ -444,8 +795,8 @@ def build_focus() -> str:
         s.append(f'<text x="59" y="{y + 13}" font-family="{DISPLAY}" font-size="11.4" font-weight="600" fill="#f0f0f8">{title}</text>')
         s.append(f'<text x="59" y="{y + 25.5}" font-family="{SANS}" font-size="10.2" fill="{MUTED}">{line}</text>')
     s.append(f'<text x="22" y="222" font-family="{MONO}" font-size="9.6" fill="{DIM}">Tehran, IR · UTC+3:30 · remote-friendly</text>')
-    # mini code card
-    s.append('<rect x="294" y="64" width="124" height="146" rx="10" fill="#0a0a10" stroke="#252536"/>')
+    # mini code card (always dark ink in both themes)
+    mini_svg = ['<rect x="294" y="64" width="124" height="146" rx="10" fill="#0a0a10" stroke="#252536"/>']
     mini = [
         ("const dev = {", "#c9bbff"),
         ("  name: 'Iman',", "#e2e2f0"),
@@ -458,7 +809,8 @@ def build_focus() -> str:
         ("};", "#c9bbff"),
     ]
     for j, (ln, col) in enumerate(mini):
-        s.append(f'<text x="304" y="{81 + j * 13.4:.1f}" font-family="{MONO}" font-size="8.4" fill="{col}">{ln}</text>')
+        mini_svg.append(f'<text x="304" y="{81 + j * 13.4:.1f}" font-family="{MONO}" font-size="8.4" fill="{col}">{ln}</text>')
+    s.append(keep("".join(mini_svg)))
     s.append("</svg>")
     return "".join(s)
 
@@ -503,16 +855,17 @@ def build_skills() -> str:
         col, row = i % 4, i // 4
         x = x0 + col * (cw + gap_x)
         y = y0 + row * (ch + gap_y)
-        s.append(f'<rect x="{x:.1f}" y="{y}" width="{cw:.1f}" height="{ch}" rx="13" fill="#13131d" stroke="#25263a"/>')
-        s.append(f'<rect x="{x + 14:.1f}" y="{y + 16}" width="42" height="42" rx="11" fill="{tint}" stroke="{accent}" stroke-opacity="0.35"/>')
-        s.append(f'<g transform="translate({x + 35:.1f} {y + 37}) scale(1.17) translate(-18 -18)">{skill_icon(glyph, gcolor)}</g>')
-        s.append(f'<text x="{x + 68:.1f}" y="{y + 35}" font-family="{DISPLAY}" font-size="15" font-weight="600" fill="#f1f1fa">{esc(name)}</text>')
-        s.append(f'<text x="{x + 68:.1f}" y="{y + 53}" font-family="{SANS}" font-size="12" font-weight="500" fill="#b9bacd">{esc(years)}</text>')
-        s.append(f'<text x="{x + 68:.1f}" y="{y + 71}" font-family="{SANS}" font-size="10.8" fill="#8a8ba2">{esc(desc)}</text>')
+        tb = [f'<rect x="{x:.1f}" y="{y}" width="{cw:.1f}" height="{ch}" rx="13" fill="#13131d" stroke="#25263a"/>']
+        tb.append(f'<rect x="{x + 14:.1f}" y="{y + 16}" width="42" height="42" rx="11" fill="{tint}" stroke="{accent}" stroke-opacity="0.35"/>')
+        tb.append(f'<g transform="translate({x + 35:.1f} {y + 37}) scale(1.17) translate(-18 -18)">{skill_icon(glyph, gcolor)}</g>')
+        tb.append(f'<text x="{x + 68:.1f}" y="{y + 35}" font-family="{DISPLAY}" font-size="15" font-weight="600" fill="#f1f1fa">{esc(name)}</text>')
+        tb.append(f'<text x="{x + 68:.1f}" y="{y + 53}" font-family="{SANS}" font-size="12" font-weight="500" fill="#b9bacd">{esc(years)}</text>')
+        tb.append(f'<text x="{x + 68:.1f}" y="{y + 71}" font-family="{SANS}" font-size="10.8" fill="#8a8ba2">{esc(desc)}</text>')
         lit = 4 if years.startswith("4") else 3 if years.startswith("3") else 2
         for b in range(5):
             bx = x + cw - 16 - (4 - b) * 7
-            s.append(f'<rect x="{bx:.1f}" y="{y + ch - 16}" width="4" height="8" rx="1.5" fill="{PURPLE_L if b < lit else "#2a2a3e"}"/>')
+            tb.append(f'<rect x="{bx:.1f}" y="{y + ch - 16}" width="4" height="8" rx="1.5" fill="{PURPLE_L if b < lit else "#2a2a3e"}"/>')
+        s.append(f'<g style="animation:rise .58s cubic-bezier(.2,.7,.2,1) {i * 0.06:.2f}s both">{"".join(tb)}</g>')
     s.append("</svg>")
     return "".join(s)
 
@@ -602,6 +955,7 @@ def build_project_card(p: dict) -> str:
     W, H = 440, 262
     s = [svg_open(W, H)]
     s.append(card_rect(W, H, rx=16))
+    s.append('<g style="animation:rise .6s cubic-bezier(.2,.7,.2,1) both">')
     s.append(f'<ellipse cx="100" cy="14" rx="150" ry="62" fill="{p["accent"]}" opacity="0.24"/>')
     # icon tile
     s.append(f'<rect x="22" y="22" width="44" height="44" rx="12" fill="{p["tint"]}" stroke="{p["accent"]}"/>')
@@ -617,6 +971,7 @@ def build_project_card(p: dict) -> str:
     s.append(f'<text x="22" y="96" font-family="{MONO}" font-size="10.4" fill="{PURPLE_L}">{esc(p["tags"])}</text>')
     for i, line in enumerate(p["desc"]):
         s.append(f'<text x="22" y="{124 + i * 20}" font-family="{SANS}" font-size="13.4" fill="#b9bacd">{line}</text>')
+    s.append("</g>")
     # footer
     s.append('<line x1="22" y1="198" x2="418" y2="198" stroke="#232336"/>')
     s.append(f'<text x="22" y="228" font-family="{SANS}" font-size="13.6" font-weight="600" fill="{PURPLE_L}">View live demo  →</text>')
@@ -734,9 +1089,11 @@ def build_about() -> str:
     for i, (val, label) in enumerate(stats):
         bx = 608 + i * (bw + 8)
         by = 78
+        s.append(f'<g style="animation:rise .6s cubic-bezier(.2,.7,.2,1) {0.12 + i * 0.09:.2f}s both">')
         s.append(f'<rect x="{bx:.1f}" y="{by}" width="{bw:.1f}" height="102" rx="12" fill="#13131d" stroke="#25263a"/>')
         s.append(f'<text x="{bx + bw / 2:.1f}" y="{by + 48}" text-anchor="middle" font-family="{DISPLAY}" font-size="23" font-weight="700" fill="{TEXT}">{val}</text>')
         s.append(f'<text x="{bx + bw / 2:.1f}" y="{by + 68}" text-anchor="middle" font-family="{SANS}" font-size="9.6" fill="{MUTED}">{label}</text>')
+        s.append("</g>")
     s.append("</svg>")
     return "".join(s)
 
@@ -849,6 +1206,32 @@ SKILLICONS_URL = (
     "https://skillicons.dev/icons?i=ts,js,react,nextjs,redux,tailwind,vite,html,css,nodejs,express,"
     "postgres,mongodb,prisma,graphql,git,github,figma,storybook,jest,vercel,linux&amp;theme=dark"
 )
+STATS_URL_LIGHT = (
+    "https://github-readme-stats.vercel.app/api?username=imanmajdabadi-js"
+    "&amp;show_icons=true&amp;hide_border=true&amp;bg_color=FDFBF7"
+    "&amp;title_color=5B3BE0&amp;text_color=5B5570&amp;icon_color=6D4AFF&amp;rank_icon=github"
+    "&amp;custom_title=GitHub+Telemetry"
+)
+STREAK_URL_LIGHT = (
+    "https://streak-stats.demolab.com/?user=imanmajdabadi-js&amp;hide_border=true"
+    "&amp;background=FDFBF7&amp;stroke=E2D7C6&amp;ring=6D4AFF&amp;fire=5B3BE0"
+    "&amp;currStreakLabel=5B3BE0&amp;sideLabels=6C6481&amp;dates=8A829C"
+    "&amp;currStreakNum=1E192E&amp;sideNums=1E192E"
+)
+ACTIVITY_URL_LIGHT = (
+    "https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=imanmajdabadi-js"
+    "&amp;bg_color=FDFBF7&amp;color=6D4AFF&amp;line=6D4AFF&amp;point=5B3BE0&amp;title_color=5B3BE0"
+    "&amp;hide_border=true&amp;area=true&amp;area_color=EDE5FF"
+)
+LANGS_URL_LIGHT = (
+    "https://github-readme-stats.vercel.app/api/top-langs/?username=imanmajdabadi-js"
+    "&amp;layout=compact&amp;hide_border=true&amp;bg_color=FDFBF7"
+    "&amp;title_color=5B3BE0&amp;text_color=5B5570&amp;langs_count=8"
+)
+SKILLICONS_URL_LIGHT = SKILLICONS_URL.replace("&amp;theme=dark", "&amp;theme=light")
+LIVE_STATUS_URL = (
+    "https://raw.githubusercontent.com/imanmajdabadi-js/imanmajdabadi-js/status/live-status.svg"
+)
 
 
 def pic(src: str, alt: str, width: str | None = None) -> str:
@@ -857,14 +1240,70 @@ def pic(src: str, alt: str, width: str | None = None) -> str:
     return f'<picture><img src="{src}"{w} alt="{esc(alt)}" /></picture>'
 
 
+def dual_pic(dark_src: str, light_src: str, alt: str, width: str | None = None) -> str:
+    """External widget that has separate dark/light renditions (our own SVGs adapt internally)."""
+    w = f' width="{width}"' if width else ""
+    return (
+        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{dark_src}" />'
+        f'<source media="(prefers-color-scheme: light)" srcset="{light_src}" />'
+        f'<img src="{dark_src}"{w} alt="{esc(alt)}" /></picture>'
+    )
+
+
+def case_file_html() -> str:
+    return '''<details>
+<summary><b>📂 Open Case File Nº 1402 — why a lawyer became a frontend engineer</b></summary>
+<br />
+
+> **Case Nº 1402 · Tehran District of Code**  
+> *Plaintiff:* Curiosity &nbsp;·&nbsp; *Defendant:* Iman Majdabadi Farahani  
+> *Charge:* abandoning a law career for `{ }`
+
+**Exhibit A — The Law Years.** LL.B. and LL.M. in International Law. Trained to read dense rules, spot the edge case, and argue a clear case — a surprisingly transferable toolkit for architecture decisions, accessibility requirements, and debugging.
+
+**Exhibit B — First Contact (2019).** Web Design course at Seyyed Khandan Technical Complex: HTML, CSS and JavaScript. The first time a blank page answered back.
+
+**Exhibit C — The Switch (2023).** HTML · CSS · JS Bootcamp at Bamdad Institute of Science &amp; Technology — graduated **Top Student, Ranked #1**. Turned curiosity into a full-time craft.
+
+**Exhibit D — Evidence of Shipping.** Frontend work with product teams at Golrang/Golpakhsh Aval (Nov 2023 – Nov 2024), Nami Gasht Iranian (Nov 2024 – Nov 2025) and Rashin Teb Salamat (Apr 2026 – Oct 2026) — plus 4 live products built with React, Next.js and TypeScript, shipped faster with AI-assisted workflows.
+
+**The Verdict.** Guilty of caring too much about accessible, performant interfaces. Sentence: keep shipping clean code with teams that care about the details.
+
+</details>
+
+<details>
+<summary><b>🎯 Choose your angle — what I bring to your team</b></summary>
+<br />
+
+| If you need a… | You get | Proof |
+| :-- | :-- | :-- |
+| **Frontend Engineer** | Production-ready React / Next.js / TypeScript interfaces — accessible, responsive and fast by default | 4 live products · 4+ years coding · 4 product teams |
+| **AI-Accelerated Builder** | Faster delivery without sacrificing architecture — AI workflows folded into a clean engineering process | Daily AI-assisted development, shipped across multiple teams |
+| **Product-minded Teammate** | A law-trained eye for rules, edge cases and clear communication — plus frontend craft | Law degree → self-driven switch → #1 bootcamp rank |
+
+</details>'''
+
+
 def build_readme() -> str:
     return f'''<div align="center">
 
+<a name="top"></a>
+
+{pic("./assets/preloader.svg", "IMAN.OS boot sequence — law degree parsed, switched to frontend, 4 live products deployed, profile ready. Welcome, visitor.", "100%")}
+
 <a href="https://www.imanfarahani.com/">
-  <img src="./assets/hero.svg" width="100%" alt="Iman Majdabadi Farahani — Frontend Developer &amp; AI Builder. Animated starfield hero with terminal window and a link to imanfarahani.com" />
+  <img src="./assets/hero.svg" width="100%" alt="Iman Majdabadi Farahani — Frontend Developer &amp; AI Builder. Animated aurora starfield hero with terminal window and a link to imanfarahani.com" />
 </a>
 
 {pic("./assets/typing.svg", "Typing animation: Frontend Developer crafting precise, performant UIs. React, TypeScript, Next.js. Clean engineering, supercharged with AI workflows.", "100%")}
+
+<p align="center">
+  <a href="#nav-projects"><kbd>01 · Projects</kbd></a>&nbsp;
+  <a href="#nav-stack"><kbd>02 · Stack</kbd></a>&nbsp;
+  <a href="#nav-case"><kbd>03 · Case File</kbd></a>&nbsp;
+  <a href="#nav-certs"><kbd>04 · Certs</kbd></a>&nbsp;
+  <a href="#nav-contact"><kbd>05 · Contact</kbd></a>
+</p>
 
 <br />
 
@@ -881,6 +1320,8 @@ def build_readme() -> str:
   {pic("https://img.shields.io/badge/Open%20to%20Work-Available-22c55e?style=for-the-badge&amp;labelColor=1a1530", "Open to work")}
 </p>
 
+{pic(LIVE_STATUS_URL, "Live status — Tehran local time, open to work, and latest public activity; auto-refreshed every 30 minutes", "100%")}
+
 <br />
 
 {pic("./assets/achievements.svg", "GitHub achievements — 299+ contributions, 14-day longest streak, 94 commits last year, 17 public repositories, 4 live products, #1 bootcamp rank", "100%")}
@@ -888,16 +1329,16 @@ def build_readme() -> str:
 <br /><br />
 
 <p align="center">
-  {pic(STATS_URL, "Iman's GitHub stats — stars, commits, PRs and rank", "48%")}&nbsp;
-  {pic(STREAK_URL, "Iman's GitHub streak — total contributions, current and longest streak", "48%")}
+  {dual_pic(STATS_URL, STATS_URL_LIGHT, "Iman's GitHub stats — stars, commits, PRs and rank", "48%")}&nbsp;
+  {dual_pic(STREAK_URL, STREAK_URL_LIGHT, "Iman's GitHub streak — total contributions, current and longest streak", "48%")}
 </p>
 
 <p align="center">
-  {pic(ACTIVITY_URL, "Contribution activity graph", "100%")}
+  {dual_pic(ACTIVITY_URL, ACTIVITY_URL_LIGHT, "Contribution activity graph", "100%")}
 </p>
 
 <p align="center">
-  {pic(LANGS_URL, "Most used languages — TypeScript, CSS, JavaScript, HTML, Python", "48%")}&nbsp;
+  {dual_pic(LANGS_URL, LANGS_URL_LIGHT, "Most used languages — TypeScript, CSS, JavaScript, HTML, Python", "48%")}&nbsp;
   {pic("./assets/focus.svg", "Currently — building React and Next.js interfaces, exploring AI workflows, open to frontend roles and freelance", "48%")}
 </p>
 
@@ -911,13 +1352,17 @@ def build_readme() -> str:
 
 <br /><br />
 
+<a name="nav-stack"></a>
+
 {pic("./assets/skills.svg", "Tech Stack & Skills — TypeScript, React, Next.js, JavaScript, Tailwind CSS, Redux Toolkit, React Query, AI-Assisted Development", "100%")}
 
 <br /><br />
 
-{pic(SKILLICONS_URL, "Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux", "92%")}
+{dual_pic(SKILLICONS_URL, SKILLICONS_URL_LIGHT, "Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux", "92%")}
 
 <br /><br />
+
+<a name="nav-projects"></a>
 
 {pic("./assets/projects-header.svg", "Featured Projects — click any card to open the live demo", "100%")}
 
@@ -933,6 +1378,8 @@ def build_readme() -> str:
 
 <br />
 
+<a name="nav-certs"></a>
+
 {pic("./assets/certifications.svg", "Certifications — two courses that launched my frontend path. Click either card below to visit the institute's website.", "100%")}
 
 {cert_cards_html()}
@@ -942,6 +1389,14 @@ def build_readme() -> str:
 {pic("./assets/about.svg", "About Me — frontend developer in Tehran with a law background, 4+ years coding, 4 product teams, #1 bootcamp rank", "100%")}
 
 <br /><br />
+
+<a name="nav-case"></a>
+
+{case_file_html()}
+
+<br /><br />
+
+<a name="nav-contact"></a>
 
 {pic("./assets/contact-header.svg", "Let's Connect — every card below is a direct link to that channel", "100%")}
 
@@ -969,6 +1424,11 @@ def build_readme() -> str:
   <a href="https://github.com/imanmajdabadi-js/advanced-sticky-note">Advanced Sticky Note</a></sub>
 </p>
 
+<p align="center">
+  <sub>Built from scratch with <b>Python → SVG</b> — no templates, no page builders; every pixel is code.<br />
+  <a href="#top">↑ Back to top</a></sub>
+</p>
+
 </div>
 '''
 
@@ -976,6 +1436,7 @@ def build_readme() -> str:
 # ------------------------------------------------------------------ main
 def main() -> None:
     files = {
+        "preloader.svg": build_preloader(),
         "hero.svg": build_hero(),
         "typing.svg": build_typing(),
         "achievements.svg": build_achievements(),
@@ -993,11 +1454,14 @@ def main() -> None:
         files[c["file"]] = build_cert_card(c)
     for c in CONTACTS:
         files[f"contact-{c['key']}.svg"] = build_contact_card(c)
+    total = 0
     for name, content in files.items():
-        (ASSETS / name).write_text(content, encoding="utf-8")
-        print(f"wrote assets/{name}  ({len(content) // 1024} KB)")
+        out = finalize_svg(content)
+        (ASSETS / name).write_text(out, encoding="utf-8")
+        total += len(out)
+        print(f"wrote assets/{name}  ({len(out) // 1024} KB)")
     (ROOT / "README.md").write_text(build_readme(), encoding="utf-8")
-    print("wrote README.md")
+    print(f"wrote README.md · assets total {total / 1024:.0f} KB")
 
 
 if __name__ == "__main__":
