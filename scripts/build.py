@@ -60,7 +60,9 @@ def _font_bytes_subset(filename: str, chars: str) -> bytes:
     font = _TTFont(FONTS / filename)
     opts = _ft_subset.Options()
     opts.flavor = "woff2"
-    opts.layout_features = ["*"]
+    opts.layout_features = ["kern", "liga", "calt"]
+    opts.hinting = False
+    opts.desubroutinize = True
     sub = _ft_subset.Subsetter(options=opts)
     sub.populate(text=chars)
     sub.subset(font)
@@ -168,14 +170,13 @@ def pill_row(cx: float, y: float, labels: list[str], active: str | None = None, 
     return "".join(out)
 
 
-_PHOTO_CACHE: bytes | None = None
+_PHOTO_CACHE: dict[int, bytes] = {}
 
 
-def _photo_bytes() -> bytes | None:
-    """Square, compressed JPEG for the hero avatar. Uses PIL when available."""
-    global _PHOTO_CACHE
-    if _PHOTO_CACHE is not None:
-        return _PHOTO_CACHE
+def _photo_bytes(size: int = 320) -> bytes | None:
+    """Square, compressed JPEG for the avatars. Uses PIL when available."""
+    if size in _PHOTO_CACHE:
+        return _PHOTO_CACHE[size]
     candidates: list[Path] = []
     for folder in (ASSETS / "images", ASSETS):
         if folder.exists():
@@ -201,18 +202,18 @@ def _photo_bytes() -> bytes | None:
         side = min(w, h)
         left = (w - side) // 2
         top = int((h - side) * 0.28)
-        im = im.crop((left, top, left + side, top + side)).resize((320, 320), Image.LANCZOS)
+        im = im.crop((left, top, left + side, top + side)).resize((size, size), Image.LANCZOS)
         buf = BytesIO()
-        im.save(buf, format="JPEG", quality=88, optimize=True)
+        im.save(buf, format="JPEG", quality=86, optimize=True)
         raw = buf.getvalue()
     except Exception as exc:  # PIL missing or decode issue -> embed original
         print(f"avatar: using original {src.name} ({exc})")
-    _PHOTO_CACHE = raw
+    _PHOTO_CACHE[size] = raw
     return raw
 
 
 def avatar(x: float, y: float, r: float) -> str:
-    raw = _photo_bytes()
+    raw = _photo_bytes(max(72, min(320, int(r * 4))))
     cid = f"av{int(x)}{int(y)}"
     if raw is not None:
         b64 = base64.b64encode(raw).decode("ascii")
@@ -292,131 +293,258 @@ def constellation(cx: float, cy: float, scale: float) -> str:
     return "".join(out)
 
 
-# ------------------------------------------------------------------ PRELOADER (900 x 130)
+# ------------------------------------------------------------------ INTRO / FUSION BOOT (900 x 400)
 def build_preloader() -> str:
-    W, H = 900, 130
-    T = 4.4
+    """Cinematic four-core fusion intro: LAW x FRONTEND x AI x MOTION -> one engineer."""
+    W, H = 900, 400
+    T = 6.4  # master timeline (s) — after this the scene settles into ambient loop
+
     css: list[str] = [
-        "/*__PRELOADER_CSS__*/",
-        "@keyframes preSpinFade{0%,86%{opacity:1}94%,100%{opacity:0}}",
-        "@keyframes glyphLaw{0%,42%{opacity:1}50%,92%{opacity:0}100%{opacity:1}}",
-        "@keyframes glyphCode{0%,42%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}",
-        "@keyframes preCheck{0%{opacity:0;transform:scale(.55)}60%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}",
-        "@keyframes statusPulse{0%,100%{opacity:1}50%{opacity:.35}}",
+        "@keyframes inRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}",
+        "@keyframes inFade{from{opacity:0}to{opacity:1}}",
+        "@keyframes inPop{0%{opacity:0;transform:scale(.35)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}",
+        (
+            "@keyframes inStamp{0%{opacity:0;transform:scale(2.05) rotate(-15deg)}"
+            "55%{opacity:1;transform:scale(.94) rotate(-5deg)}78%{transform:scale(1.05) rotate(-5deg)}"
+            "100%{opacity:1;transform:scale(1) rotate(-5deg)}}"
+        ),
+        "@keyframes inFlash{0%{opacity:0}35%{opacity:.62}100%{opacity:0}}",
+        "@keyframes inScan{0%{transform:translateY(-60px)}100%{transform:translateY(440px)}}",
+        "@keyframes inDraw{from{stroke-dashoffset:130}to{stroke-dashoffset:0}}",
+        "@keyframes inDraw40{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}",
+        "@keyframes nucFuse{0%{transform:scale(1)}45%{transform:scale(1.3)}100%{transform:scale(1)}}",
+        "@keyframes dotPulse{0%,100%{opacity:1}50%{opacity:.35}}",
+        "@keyframes glowPulse{0%,100%{opacity:.35}50%{opacity:.75}}",
+        "@keyframes driftA{0%{transform:translate(0,0)}100%{transform:translate(-40px,24px)}}",
+        "@keyframes driftB{0%{transform:translate(0,0)}100%{transform:translate(30px,-22px)}}",
     ]
-    logs = [
-        "[ OK ]  law degree parsed — LL.B. &amp; LL.M. · International Law",
-        "[ OK ]  git switch -c frontend --from law  (2023)",
-        "[ OK ]  4 live products deployed to production",
-        "[ OK ]  stack mounted: React · TypeScript · Next.js · AI",
-        "[ OK ]  profile ready — welcome, visitor. Scroll to explore ↓",
-    ]
-    slots = [(0.15, 0.78), (0.80, 1.40), (1.42, 2.02), (2.04, 2.64), (2.66, T)]
-    for i, (t0, t1) in enumerate(slots):
+
+    def swap(name: str, t0: float, t1: float | None) -> str:
         p0 = t0 / T * 100
-        p1 = (t0 + 0.06) / T * 100
-        if i < len(slots) - 1:
-            p2 = (t1 - 0.06) / T * 100
-            p3 = t1 / T * 100
-            css.append(
-                f"@keyframes preLog{i}{{0%,{p0:.1f}%{{opacity:0}}{p1:.1f}%,{p2:.1f}%{{opacity:1}}{p3:.1f}%,100%{{opacity:0}}}}"
-            )
-        else:
-            css.append(
-                f"@keyframes preLog{i}{{0%,{p0:.1f}%{{opacity:0}}{p1:.1f}%,100%{{opacity:1}}}}"
-            )
-    # percentage counter (6 steps over 3.4s)
-    pcts = [("0%", 0.0), ("17%", 0.6), ("35%", 1.2), ("53%", 1.8), ("71%", 2.4), ("100%", 3.2)]
-    PT = 3.4
-    for i, (_, t0) in enumerate(pcts):
-        p0 = t0 / PT * 100
-        p1 = min(100.0, p0 + 3.0)
-        if i < len(pcts) - 1:
-            p2 = min(99.0, ((pcts[i + 1][1] - 0.04) / PT) * 100 - 2.5)
-            p3 = min(100.0, ((pcts[i + 1][1] - 0.04) / PT) * 100)
-            css.append(
-                f"@keyframes prePct{i}{{0%,{max(0.0, p0 - 0.01):.1f}%{{opacity:0}}{p1:.1f}%,{max(p1, p2):.1f}%{{opacity:1}}{max(p1 + 0.1, p3):.1f}%,100%{{opacity:0}}}}"
-            )
-        else:
-            css.append(
-                f"@keyframes prePct{i}{{0%,{max(0.0, p0 - 0.01):.1f}%{{opacity:0}}{p1:.1f}%,100%{{opacity:1}}}}"
-            )
-    css = "".join(c for c in css if c != "/*__PRELOADER_CSS__*/")
-    s = [svg_open(W, H, extra_css=css)]
+        p1 = min(100.0, (t0 + 0.05) / T * 100)
+        if t1 is None:
+            return f"@keyframes {name}{{0%,{p0:.2f}%{{opacity:0}}{p1:.2f}%,100%{{opacity:1}}}}"
+        p2 = max(0.0, (t1 - 0.05) / T * 100)
+        p3 = min(100.0, t1 / T * 100)
+        return (
+            f"@keyframes {name}{{0%,{p0:.2f}%{{opacity:0}}{p1:.2f}%,{p2:.2f}%{{opacity:1}}"
+            f"{p3:.2f}%,100%{{opacity:0}}}}"
+        )
+
+    # stage caption slots above the progress bar
+    stages = [
+        ("stg0", 0.95, 1.95, "parsing law — LL.B &amp; LL.M"),
+        ("stg1", 1.95, 3.00, "compiling interfaces — React · TS · Next.js"),
+        ("stg2", 3.00, 3.95, "warming agents — LLM workflows"),
+        ("stg3", 3.95, 4.70, "rendering motion — 3D &amp; WebGL"),
+        ("stg4", 4.70, 5.40, "issuing verdict — case 1402"),
+        ("stg5", 5.40, None, "fusion complete — ready"),
+    ]
+    for name, t0, t1, _ in stages:
+        css.append(swap(name, t0, t1))
+
+    # percentage counter slots (single visible at a time)
+    pcts = [("0%", 1.0), ("23%", 1.9), ("45%", 2.8), ("68%", 3.6), ("86%", 4.5), ("100%", 5.4)]
+    for i, (label, t0) in enumerate(pcts):
+        t1 = pcts[i + 1][1] if i < len(pcts) - 1 else None
+        css.append(swap(f"pct{i}", t0, t1))
+    css = "".join(css)
+
+    extras = (
+        '<radialGradient id="auroraA"><stop offset="0" stop-color="#7c5cff" stop-opacity="0.32"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient>'
+        '<radialGradient id="auroraP"><stop offset="0" stop-color="#f0abfc" stop-opacity="0.18"/><stop offset="1" stop-color="#f0abfc" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="scanG" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#a78bfa" stop-opacity="0"/><stop offset="0.5" stop-color="#c9bbff" stop-opacity="0.13"/>'
+        '<stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient>'
+    )
+
+    s = [svg_open(W, H, extra_defs=extras, extra_css=css)]
     s.append(card_rect(W, H, rx=18))
-    s.append('<ellipse cx="70" cy="6" rx="220" ry="90" fill="url(#glow)" opacity="0.4"/>')
+    s.append('<g style="animation:driftA 14s ease-in-out infinite alternate"><ellipse cx="700" cy="80" rx="260" ry="120" fill="url(#auroraA)"/></g>')
+    s.append('<g style="animation:driftB 17s ease-in-out infinite alternate"><ellipse cx="170" cy="330" rx="230" ry="110" fill="url(#auroraP)"/></g>')
+    s.append(starfield(W - 16, H - 12, seed=23, count=74, x0=8, animated=True))
 
-    # spinner (law § <-> code </>) that settles into a verified check
-    sp = []
-    sp.append('<circle cx="54" cy="62" r="20" stroke="#25263a" stroke-width="3" fill="none"/>')
-    sp.append(
-        '<g><animateTransform attributeName="transform" type="rotate" from="0 54 62" to="360 54 62" '
-        'dur="1.05s" repeatCount="indefinite"/>'
-        '<circle cx="54" cy="62" r="20" stroke="url(#ring)" stroke-width="3.4" stroke-linecap="round" '
-        'stroke-dasharray="30 96" fill="none"/></g>'
+    # HUD corner brackets (draw in)
+    hud = (
+        '<path d="M18 36 V18 H36" stroke-dasharray="40" stroke-dashoffset="0" style="animation:inDraw40 .5s .1s ease-out both"/>'
+        '<path d="M864 18 H882 V36" stroke-dasharray="40" stroke-dashoffset="0" style="animation:inDraw40 .5s .2s ease-out both"/>'
+        '<path d="M882 364 V382 H864" stroke-dasharray="40" stroke-dashoffset="0" style="animation:inDraw40 .5s .3s ease-out both"/>'
+        '<path d="M36 382 H18 V364" stroke-dasharray="40" stroke-dashoffset="0" style="animation:inDraw40 .5s .4s ease-out both"/>'
     )
-    sp.append(
-        f'<text x="54" y="66.6" text-anchor="middle" font-family="{MONO}" font-size="13" font-weight="700" '
-        f'fill="{PURPLE_PALE}" style="animation:glyphLaw 1.9s ease-in-out infinite">§</text>'
-    )
-    sp.append(
-        f'<text x="54" y="66.6" text-anchor="middle" font-family="{MONO}" font-size="11.5" font-weight="700" '
-        f'fill="{PURPLE_PALE}" opacity="0" style="animation:glyphCode 1.9s ease-in-out infinite">&lt;/&gt;</text>'
-    )
-    s.append(f'<g style="animation:preSpinFade {T}s linear both">{"".join(sp)}</g>')
+    s.append(f'<g stroke="#3d2d75" stroke-width="1.5" fill="none">{hud}</g>')
 
+    # header
+    s.append('<g style="animation:inRise .6s .15s cubic-bezier(.2,.7,.2,1) both">')
+    s.append(f'<text x="40" y="46" font-family="{DISPLAY}" font-size="21" font-weight="700" fill="{TEXT}">IMAN.OS</text>')
+    s.append(f'<text x="164" y="45" font-family="{MONO}" font-size="10" fill="{MUTED}">// fusion boot v3.0</text>')
+    s.append("</g>")
     s.append(
-        '<g style="transform-box:fill-box;transform-origin:center;animation:preCheck .5s cubic-bezier(.2,1.5,.4,1) 3.85s both">'
-        '<circle cx="54" cy="62" r="20" fill="#11291c" stroke="#245c3a" stroke-width="1.8"/>'
-        '<path d="M45.5 62.6l6 6 11.5-13" stroke="#86efac" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-        '<circle cx="54" cy="62" r="20" stroke="#34d399" stroke-width="1.5" fill="none" opacity="0">'
-        '<animate attributeName="r" values="20;28" dur="1.8s" repeatCount="indefinite"/>'
-        '<animate attributeName="opacity" values="0.55;0" dur="1.8s" repeatCount="indefinite"/>'
-        "</circle></g>"
+        f'<text x="40" y="66" font-family="{MONO}" font-size="9.3" letter-spacing="1.6" fill="{PURPLE_PALE}" '
+        'style="animation:inRise .6s .3s cubic-bezier(.2,.7,.2,1) both">fusing LAW &#215; FRONTEND &#215; AI &#215; MOTION</text>'
     )
 
-    # header row
-    s.append(f'<text x="96" y="35" font-family="{DISPLAY}" font-size="16.5" font-weight="700" fill="{TEXT}">IMAN.OS</text>')
-    s.append(f'<text x="182" y="34" font-family="{MONO}" font-size="10.4" fill="{MUTED}">// boot sequence</text>')
-    s.append(f'<text x="876" y="34" text-anchor="end" font-family="{MONO}" font-size="9.6" fill="{DIM}">imanmajdabadi-js · profile v2026</text>')
+    # availability pill
+    s.append('<g style="animation:inFade .5s .5s both">')
+    s.append('<rect x="726" y="30" width="150" height="26" rx="13" fill="#101a16" stroke="#22543d"/>')
+    s.append('<circle cx="742" cy="43" r="3.2" fill="#34d399" style="animation:dotPulse 1.8s ease-in-out infinite"/>')
+    s.append('<text x="752" y="46.6" font-family="' + MONO + '" font-size="9.4" font-weight="600" fill="#a7f3d0">AVAILABLE FOR WORK</text>')
+    s.append("</g>")
 
-    # cycling boot log
-    for i, line in enumerate(logs):
-        ok, rest = line.split("  ", 1)
-        base_op = "0" if i < len(slots) - 1 else "1"
+    # ---------------- left boot log (lines persist, terminal history)
+    logs = [
+        (0.35, f'<tspan fill="{GREEN}">$</tspan> <tspan fill="#e2e2f0">./iman.os --boot --profile</tspan>'),
+        (1.00, f'<tspan fill="{GREEN}">[ OK ]</tspan> <tspan fill="#fbbf24">core:LAW</tspan> <tspan fill="#cfd0e2">&#183; LL.B &amp; LL.M — International Law</tspan> <tspan fill="{GREEN}">&#10003;</tspan>'),
+        (1.55, f'<tspan fill="{GREEN}">[ OK ]</tspan> <tspan fill="#7dd3fc">core:FRONTEND</tspan> <tspan fill="#cfd0e2">&#183; React &#183; TypeScript &#183; Next.js</tspan> <tspan fill="{GREEN}">&#10003;</tspan>'),
+        (2.10, f'<tspan fill="{GREEN}">[ OK ]</tspan> <tspan fill="#c4b5fd">core:AI</tspan> <tspan fill="#cfd0e2">&#183; agents &#183; LLM &#183; RAG pipelines</tspan> <tspan fill="{GREEN}">&#10003;</tspan>'),
+        (2.65, f'<tspan fill="{GREEN}">[ OK ]</tspan> <tspan fill="#f0abfc">core:MOTION</tspan> <tspan fill="#cfd0e2">&#183; 3D &#183; WebGL &#183; motion design</tspan> <tspan fill="{GREEN}">&#10003;</tspan>'),
+        (4.50, f'<tspan fill="{GREEN}">$</tspan> <tspan fill="{PURPLE_PALE}">verdict --issue</tspan> <tspan fill="#cfd0e2">&#8594;</tspan> <tspan fill="#86efac">APPROVED &#183; open to work</tspan>'),
+    ]
+    for i, (t0, content) in enumerate(logs):
         s.append(
-            f'<text x="96" y="64" font-family="{MONO}" font-size="11.6" fill="#e2e2f0" opacity="{base_op}" '
-            f'style="animation:preLog{i} {T}s linear both"><tspan fill="{GREEN}" font-weight="600">{ok}</tspan>  {rest}</text>'
+            f'<text x="40" y="{108 + i * 21}" font-family="{MONO}" font-size="10.2" fill="{BODY}" '
+            f'style="animation:inRise .45s {t0}s cubic-bezier(.2,.7,.2,1) both">{content}</text>'
         )
 
-    # progress bar + percentage
-    s.append('<rect x="96" y="82" width="560" height="6" rx="3" fill="#25263a"/>')
+    # ---------------- fusion diagram (right stage)
+    NX, NY = 660, 206
+    cores = [
+        # cx, cy, name, detail, ring color, tint, mount time
+        (556, 128, "LAW", "LL.B &#183; LL.M", "#fbbf24", "#33270f", "#715a1e", 0.90),
+        (764, 128, "FRONTEND", "React &#183; TS &#183; Next.js", "#7dd3fc", "#102a3a", "#1e4c66", 1.45),
+        (556, 284, "AI", "agents &#183; LLM", "#c4b5fd", "#1c1636", "#4c3a8a", 2.00),
+        (764, 284, "MOTION", "3D &#183; WebGL", "#f0abfc", "#301b3b", "#6a3a7a", 2.55),
+    ]
+    label_pos = [556, 88], [764, 88], [556, 324], [764, 324]
+
+    # link lines (under the rest of the diagram, drawn core -> nucleus)
+    s_lines = []
+    for idx, (cx, cy, name, detail, gcol, tint, accent, t0) in enumerate(cores):
+        s_lines.append(
+            f'<line x1="{cx}" y1="{cy}" x2="{NX}" y2="{NY}" stroke="#4c3a8a" stroke-width="1.1" stroke-dasharray="130" '
+            'stroke-dashoffset="0" stroke-opacity="0.55" '
+            f'style="animation:inDraw .5s {t0 + 0.42:.2f}s ease-out both"/>'
+        )
+    s.append("".join(s_lines))
+
+    for idx, (cx, cy, name, detail, gcol, tint, accent, t0) in enumerate(cores):
+        lx, ly = label_pos[idx]
+        g = [f'<g style="transform-box:fill-box;transform-origin:center;animation:inPop .5s {t0}s cubic-bezier(.2,1.4,.4,1) both">']
+        g.append(f'<circle cx="{cx}" cy="{cy}" r="30" fill="{tint}" stroke="none" opacity="0.55"/>')
+        g.append(f'<circle cx="{cx}" cy="{cy}" r="22" fill="{tint}" stroke="{accent}" stroke-width="1.2"/>')
+        g.append(
+            f'<g><animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" '
+            f'dur="7s" repeatCount="indefinite"/><circle cx="{cx}" cy="{cy}" r="22" stroke="{gcol}" stroke-width="2" '
+            'stroke-linecap="round" stroke-dasharray="26 112" fill="none" opacity="0.85"/></g>'
+        )
+        # glyph (centered on core)
+        gl = [f'<g transform="translate({cx} {cy})" style="transform-box:fill-box;transform-origin:center;animation:inFade .4s {t0 + 0.18:.2f}s both">']
+        if name == "LAW":
+            gl.append('<g stroke="#fbbf24" stroke-width="1.5" fill="none" stroke-linecap="round">'
+                      '<path d="M0 -9 V8"/><path d="M-9 -6 H9"/>'
+                      '<path d="M-9 -6 L-12.5 2 M-9 -6 L-5.5 2"/><path d="M9 -6 L5.5 2 M9 -6 L12.5 2"/>'
+                      '<path d="M-12.5 2 A3.5 3.5 0 0 0 -5.5 2"/><path d="M5.5 2 A3.5 3.5 0 0 0 12.5 2"/>'
+                      '<path d="M-4 8 H4"/></g>')
+        elif name == "FRONTEND":
+            gl.append('<g stroke="#7dd3fc" stroke-width="1.35" fill="none">'
+                      '<ellipse rx="10" ry="4.1"/><ellipse rx="10" ry="4.1" transform="rotate(60)"/>'
+                      '<ellipse rx="10" ry="4.1" transform="rotate(120)"/></g>'
+                      '<circle r="1.9" fill="#7dd3fc"/>')
+        elif name == "AI":
+            gl.append('<path d="M-8 -6 L0 0 L-8 6 M0 0 L8 -5 M0 0 L8 5" stroke="#c4b5fd" stroke-width="1.1" fill="none"/>'
+                      '<g fill="#c4b5fd"><circle cx="-8" cy="-6" r="1.8"/><circle cx="-8" cy="6" r="1.8"/>'
+                      '<circle cx="0" cy="0" r="2.1"/><circle cx="8" cy="-5" r="1.8"/><circle cx="8" cy="5" r="1.8"/></g>')
+        else:
+            gl.append('<path d="M0 -10 L8.7 -5 L8.7 5 L0 10 L-8.7 5 L-8.7 -5 Z M8.7 -5 L0 0 L-8.7 -5 M0 0 L0 10" '
+                      'stroke="#f0abfc" stroke-width="1.3" fill="none" stroke-linejoin="round"/>')
+        gl.append("</g>")
+        g.append("".join(gl))
+        # verified tick (outer group positions, inner group animates)
+        g.append(
+            f'<g transform="translate({cx + 17} {cy + 17})"><g style="transform-box:fill-box;transform-origin:center;'
+            f'animation:inPop .4s {t0 + 0.6:.2f}s cubic-bezier(.2,1.5,.4,1) both">'
+            '<circle r="6.5" fill="#11291c" stroke="#245c3a" stroke-width="1.2"/>'
+            '<path d="M-3 0.2 L-0.8 2.4 L3 -2.6" stroke="#86efac" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>'
+        )
+        g.append("</g>")
+        s.append("".join(g))
+        # label capsule
+        cap = [f'<g style="animation:inRise .45s {t0 + 0.3:.2f}s cubic-bezier(.2,.7,.2,1) both">']
+        cap.append(f'<rect x="{lx - 59}" y="{ly - 13}" width="118" height="26" rx="13" fill="#13131d" stroke="#25263a"/>')
+        cap.append(f'<text x="{lx}" y="{ly - 2.5}" text-anchor="middle" font-family="{MONO}" font-size="8.8" font-weight="700" letter-spacing="1.2" fill="{gcol}">{name}</text>')
+        cap.append(f'<text x="{lx}" y="{ly + 9}" text-anchor="middle" font-family="{SANS}" font-size="8" fill="#9b9cb6">{detail}</text>')
+        cap.append("</g>")
+        s.append("".join(cap))
+
+    # ---------------- nucleus (fusion target)
+    s.append('<g style="transform-box:fill-box;transform-origin:center;animation:inFade .5s .9s both, nucFuse .9s 3.25s cubic-bezier(.2,.8,.3,1) both">')
+    s.append(f'<circle cx="{NX}" cy="{NY}" r="34" fill="url(#glow)" style="animation:glowPulse 3.4s ease-in-out infinite"/>')
     s.append(
-        '<rect x="96" y="82" width="0" height="6" rx="3" fill="url(#purple)">'
-        '<animate attributeName="width" values="0;560" keyTimes="0;1" calcMode="spline" keySplines="0.25 0.1 0.25 1" dur="3.4s" fill="freeze"/>'
-        "</rect>"
+        f'<g><animateTransform attributeName="transform" type="rotate" from="0 {NX} {NY}" to="360 {NX} {NY}" dur="16s" repeatCount="indefinite"/>'
+        f'<circle cx="{NX}" cy="{NY}" r="34" stroke="#4c3a8a" stroke-width="1" stroke-dasharray="3 7" fill="none"/></g>'
     )
-    for i, (label, _) in enumerate(pcts):
-        base_op = "1" if i == len(pcts) - 1 else "0"
+    s.append(f'<circle cx="{NX}" cy="{NY}" r="21" fill="#1b1631" stroke="#4c3a8a" stroke-width="1.2"/>')
+    s.append(f'{polyhedron(NX, NY, 15, (0.5, 0.35), 0.6)}')
+    s.append(f'<g style="animation:inFade .7s 3.35s both">{avatar(NX, NY, 16)}</g>')
+    s.append("</g>")
+
+    # fusion shockwaves (SMIL, one-shot, end frozen at opacity 0)
+    for begin in ("3.3s", "3.48s"):
         s.append(
-            f'<text x="668" y="88.5" font-family="{MONO}" font-size="11" font-weight="600" fill="{PURPLE_PALE}" '
-            f'opacity="{base_op}" style="animation:prePct{i} {PT}s linear both">{label}</text>'
+            f'<circle cx="{NX}" cy="{NY}" r="24" stroke="#a78bfa" stroke-width="1.6" fill="none" opacity="0">'
+            f'<animate attributeName="r" values="24;165" begin="{begin}" dur="0.9s" fill="freeze"/>'
+            f'<animate attributeName="opacity" values="0.8;0" begin="{begin}" dur="0.9s" fill="freeze"/>'
+            "</circle>"
         )
 
-    # availability pill (right)
-    s.append('<rect x="696" y="58" width="180" height="28" rx="14" fill="#101a16" stroke="#22543d"/>')
-    s.append('<circle cx="714" cy="72" r="3.3" fill="#34d399" style="animation:statusPulse 1.8s ease-in-out infinite"/>')
-    s.append(f'<text x="724" y="75.8" font-family="{MONO}" font-size="9.4" font-weight="600" fill="#a7f3d0">OPEN TO WORK · REMOTE</text>')
+    # fusion flash
+    s.append(f'<rect width="{W}" height="{H}" fill="#c9bbff" opacity="0" style="animation:inFlash .5s 3.3s both"/>')
 
-    # subtle hint
+    # verdict stamp (lands on the nucleus)
+    st = ['<g transform="translate(660 206)"><g style="transform-box:fill-box;transform-origin:center;animation:inStamp .55s 4.75s cubic-bezier(.25,1,.3,1) both">']
+    st.append('<rect x="-105" y="-26" width="210" height="52" rx="9" fill="#11291c" opacity="0.93" stroke="#34d399" stroke-width="1.8"/>')
+    st.append('<rect x="-99" y="-20" width="198" height="40" rx="6" fill="none" stroke="#245c3a" stroke-width="1" stroke-dasharray="4 3"/>')
+    st.append(f'<text x="0" y="-3" text-anchor="middle" font-family="{DISPLAY}" font-size="13.5" font-weight="700" letter-spacing="1.5" fill="#86efac">VERDICT: APPROVED</text>')
+    st.append(f'<text x="0" y="14" text-anchor="middle" font-family="{MONO}" font-size="8.6" fill="#a7f3d0">frontend engineer &#183; ai builder</text>')
+    st.append("</g></g>")
+    s.append("".join(st))
+
+    # scanline sweep
+    s.append(f'<rect x="0" y="-60" width="{W}" height="36" fill="url(#scanG)" style="animation:inScan 6.5s linear infinite"/>')
+
+    # progress: stage caption + bar + percent
+    for i, (name, t0, _t1, label) in enumerate(stages):
+        base = "1" if i == len(stages) - 1 else "0"
+        s.append(
+            f'<text x="40" y="344" font-family="{MONO}" font-size="8.8" letter-spacing="1.4" fill="{DIM}" opacity="{base}" '
+            f'style="animation:{name} {T}s linear both">// {label}</text>'
+        )
+    s.append('<rect x="40" y="352" width="560" height="6" rx="3" fill="#25263a"/>')
     s.append(
-        f'<text x="96" y="108" font-family="{MONO}" font-size="9.3" fill="{DIM}">'
-        "// 100% handcrafted SVG · zero templates · zero page builders</text>"
+        '<rect x="40" y="352" width="0" height="6" rx="3" fill="url(#purple)">'
+        '<animate attributeName="width" values="0;560" keyTimes="0;1" calcMode="spline" keySplines="0.3 0.1 0.3 1" '
+        'begin="0.9s" dur="4.5s" fill="freeze"/></rect>'
     )
-    s.append(f'<text x="876" y="108" text-anchor="end" font-family="{MONO}" font-size="9.3" fill="{DIM}">Tehran, IR · UTC+3:30</text>')
+    for i, (label, t0) in enumerate(pcts):
+        t1 = pcts[i + 1][1] if i < len(pcts) - 1 else None
+        base = "1" if t1 is None else "0"
+        s.append(
+            f'<text x="610" y="359" font-family="{MONO}" font-size="11" font-weight="600" fill="{PURPLE_PALE}" opacity="{base}" '
+            f'style="animation:pct{i} {T}s linear both">{label}</text>'
+        )
+
+    # corners + scroll hint
+    s.append(f'<text x="40" y="381" font-family="{MONO}" font-size="8.8" fill="{DIM}">Tehran, IR &#183; UTC+3:30 &#183; github.com/imanmajdabadi-js</text>')
+    s.append(
+        f'<g style="animation:inRise .5s 5.8s cubic-bezier(.2,.7,.2,1) both"><text x="838" y="371" text-anchor="end" '
+        f'font-family="{MONO}" font-size="9.6" letter-spacing="2" fill="{PURPLE_PALE}">SCROLL TO BEGIN</text></g>'
+    )
+    s.append(
+        '<g style="animation:inRise .5s 5.9s both"><g style="animation:bounceY 1.8s ease-in-out infinite">'
+        '<path d="M845 366 l5 5 5 -5" stroke="' + PURPLE_L + '" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>'
+    )
+
     s.append("</svg>")
     return "".join(s)
-
 
 # ------------------------------------------------------------------ HERO (900 x 520)
 HERO_CSS = """
@@ -1105,7 +1233,7 @@ def build_readme() -> str:
 
 <a name="top"></a>
 
-{pic("./assets/preloader.svg", "IMAN.OS boot sequence — law degree parsed, switched to frontend, 4 live products deployed, profile ready. Welcome, visitor.", "100%")}
+{pic("./assets/preloader.svg", "IMAN.OS fusion boot — four cores fuse into one engineer: Law (LL.B & LL.M), Frontend (React, TypeScript, Next.js), AI agents, and 3D Motion. Verdict: approved — open to work.", "100%")}
 
 <a href="https://www.imanfarahani.com/">
   <img src="./assets/hero.svg" width="100%" alt="Iman Majdabadi Farahani — Frontend Developer &amp; AI Builder. Animated aurora starfield hero with terminal window and a link to imanfarahani.com" />

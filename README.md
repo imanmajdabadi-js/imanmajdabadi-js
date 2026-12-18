@@ -2,7 +2,7 @@
 
 <a name="top"></a>
 
-<picture><img src="./assets/preloader.svg" width="100%" alt="IMAN.OS boot sequence — law degree parsed, switched to frontend, 4 live products deployed, profile ready. Welcome, visitor." /></picture>
+<picture><img src="./assets/preloader.svg" width="100%" alt="IMAN.OS fusion boot — four cores fuse into one engineer: Law (LL.B &amp; LL.M), Frontend (React, TypeScript, Next.js), AI agents, and 3D Motion. Verdict: approved — open to work." /></picture>
 
 <a href="https://www.imanfarahani.com/">
   <img src="./assets/hero.svg" width="100%" alt="Iman Majdabadi Farahani — Frontend Developer &amp; AI Builder. Animated aurora starfield hero with terminal window and a link to imanfarahani.com" />
