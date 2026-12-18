@@ -1298,11 +1298,11 @@ def build_readme() -> str:
 {pic("./assets/typing.svg", "Typing animation: Frontend Developer crafting precise, performant UIs. React, TypeScript, Next.js. Clean engineering, supercharged with AI workflows.", "100%")}
 
 <p align="center">
-  <a href="#nav-projects"><kbd>01 · Projects</kbd></a>&nbsp;
-  <a href="#nav-stack"><kbd>02 · Stack</kbd></a>&nbsp;
-  <a href="#nav-case"><kbd>03 · Case File</kbd></a>&nbsp;
-  <a href="#nav-certs"><kbd>04 · Certs</kbd></a>&nbsp;
-  <a href="#nav-contact"><kbd>05 · Contact</kbd></a>
+  <a href="#user-content-nav-projects"><kbd>01 · Projects</kbd></a>&nbsp;
+  <a href="#user-content-nav-stack"><kbd>02 · Stack</kbd></a>&nbsp;
+  <a href="#user-content-nav-case"><kbd>03 · Case File</kbd></a>&nbsp;
+  <a href="#user-content-nav-certs"><kbd>04 · Certs</kbd></a>&nbsp;
+  <a href="#user-content-nav-contact"><kbd>05 · Contact</kbd></a>
 </p>
 
 <br />
@@ -1426,7 +1426,7 @@ def build_readme() -> str:
 
 <p align="center">
   <sub>Built from scratch with <b>Python → SVG</b> — no templates, no page builders; every pixel is code.<br />
-  <a href="#top">↑ Back to top</a></sub>
+  <a href="#">↑ Back to top</a></sub>
 </p>
 
 </div>

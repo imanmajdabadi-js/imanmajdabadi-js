@@ -6,6 +6,7 @@ Open preview.html in a browser (it follows the OS light/dark preference).
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,7 +44,9 @@ def _render_markdown(md_text: str) -> str:
         return md_text
     md_text = md_text.replace('<div align="center">', '<div align="center" markdown="1">')
     md_text = md_text.replace("<details>", '<details markdown="1">')
-    return markdown.markdown(md_text, extensions=["tables", "md_in_html"])
+    html = markdown.markdown(md_text, extensions=["tables", "md_in_html"])
+    # GitHub's sanitizer prefixes anchor names with `user-content-`; mirror that for in-page nav
+    return re.sub(r'<a name="([^"]+)"></a>', r'<a name="user-content-\1"></a>', html)
 
 
 def main() -> None:
