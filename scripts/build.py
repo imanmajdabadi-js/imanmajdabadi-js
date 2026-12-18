@@ -678,78 +678,103 @@ def build_certs() -> str:
     return "".join(s)
 
 
-# ------------------------------------------------------------------ ABOUT (440 x 330)
+# ------------------------------------------------------------------ ABOUT (900 x 232)
 def build_about() -> str:
-    W, H = 440, 330
+    W, H = 900, 232
     s = [svg_open(W, H)]
     s.append(card_rect(W, H))
-    s.append(f'<text x="24" y="44" font-family="{DISPLAY}" font-size="26" font-weight="700" fill="{TEXT}">About Me</text>')
-    s.append(f'<text x="24" y="64" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="{PURPLE_L}">FROM LAW TO CODE</text>')
+    s.append('<ellipse cx="450" cy="4" rx="380" ry="110" fill="url(#glow)" opacity="0.4"/>')
+    s.append(f'<text x="28" y="44" font-family="{DISPLAY}" font-size="26" font-weight="700" fill="{TEXT}">About Me</text>')
+    s.append(f'<text x="28" y="62" font-family="{MONO}" font-size="10" letter-spacing="1.4" fill="{PURPLE_L}">FROM LAW TO CODE</text>')
     para = [
-        "Frontend developer based in Tehran with a background",
-        "in law (LL.B. &amp; LL.M. in International Law). I moved",
-        "into software in 2023, shipped products at Golrang,",
-        "Nami Gasht and Rashin Teb Salamat, and now build",
-        "precise, accessible interfaces — pairing solid",
-        "engineering with AI-accelerated workflows.",
+        "Frontend developer based in Tehran with a background in law",
+        "(LL.B. &amp; LL.M. in International Law). I moved into software",
+        "in 2023 and have since shipped products with teams at Golrang,",
+        "Nami Gasht and Rashin Teb Salamat — building precise,",
+        "accessible interfaces powered by AI-accelerated workflows.",
     ]
     for i, line in enumerate(para):
-        s.append(f'<text x="24" y="{94 + i * 21}" font-family="{SANS}" font-size="13.6" fill="#b9bacd">{line}</text>')
+        s.append(f'<text x="28" y="{94 + i * 21}" font-family="{SANS}" font-size="13.8" fill="#b9bacd">{line}</text>')
+    s.append('<line x1="592" y1="78" x2="592" y2="180" stroke="#232336"/>')
     stats = [("4+", "Years Coding"), ("4", "Product Teams"), ("#1", "Bootcamp Rank")]
-    bw = (W - 48 - 16) / 3
+    bw = (870 - 608 - 16) / 3
     for i, (val, label) in enumerate(stats):
-        bx = 24 + i * (bw + 8)
-        by = 224
-        s.append(f'<rect x="{bx:.1f}" y="{by}" width="{bw:.1f}" height="74" rx="12" fill="#13131d" stroke="#25263a"/>')
-        s.append(f'<text x="{bx + bw / 2:.1f}" y="{by + 33}" text-anchor="middle" font-family="{DISPLAY}" font-size="22" font-weight="700" fill="{TEXT}">{val}</text>')
-        s.append(f'<text x="{bx + bw / 2:.1f}" y="{by + 53}" text-anchor="middle" font-family="{SANS}" font-size="10.6" fill="{MUTED}">{label}</text>')
+        bx = 608 + i * (bw + 8)
+        by = 78
+        s.append(f'<rect x="{bx:.1f}" y="{by}" width="{bw:.1f}" height="102" rx="12" fill="#13131d" stroke="#25263a"/>')
+        s.append(f'<text x="{bx + bw / 2:.1f}" y="{by + 48}" text-anchor="middle" font-family="{DISPLAY}" font-size="23" font-weight="700" fill="{TEXT}">{val}</text>')
+        s.append(f'<text x="{bx + bw / 2:.1f}" y="{by + 68}" text-anchor="middle" font-family="{SANS}" font-size="9.6" fill="{MUTED}">{label}</text>')
     s.append("</svg>")
     return "".join(s)
 
 
-# ------------------------------------------------------------------ CONTACT (440 x 330)
-def contact_icon(kind: str, x: float, y: float) -> str:
-    parts = [f'<rect x="{x}" y="{y}" width="26" height="26" rx="8" fill="#171724" stroke="#2c2c42"/>']
-    g = f'<g transform="translate({x + 5} {y + 5})" stroke="{PURPLE_L}" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+# ------------------------------------------------------------------ CONTACT (header + clickable tiles)
+def contact_glyph(kind: str, color: str) -> str:
     if kind == "mail":
-        g += '<rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1.5 4l6.5 5 6.5-5"/>'
-    elif kind == "phone":
-        g += '<path d="M3 2.5c-.8.8-.9 2 .1 3.6 1.6 2.7 3.6 4.7 6.3 6.3 1.6 1 2.8.9 3.6.1l1-1.4c.4-.5.3-1-.2-1.4l-2-1.4c-.5-.3-1.1-.3-1.5.2l-.6.7c-1.3-.7-2.4-1.8-3.1-3.1l.7-.6c.5-.4.5-1 .2-1.5L5.4 2.8c-.4-.5-.9-.6-1.4-.2z"/>'
-    elif kind == "web":
-        g += '<circle cx="8" cy="8" r="6"/><ellipse cx="8" cy="8" rx="2.6" ry="6"/><path d="M2 8h12"/>'
-    elif kind == "linkedin":
-        g += f'<text x="8" y="11.5" text-anchor="middle" font-family="{DISPLAY}" font-size="9.5" font-weight="700" stroke="none" fill="{PURPLE_L}">in</text>'
-    elif kind == "github":
-        g += f'<text x="8" y="11" text-anchor="middle" font-family="{MONO}" font-size="7.6" font-weight="700" stroke="none" fill="{PURPLE_L}">GH</text>'
-    elif kind == "pin":
-        g += '<path d="M8 14.5s5-4.4 5-8a5 5 0 0 0-10 0c0 3.6 5 8 5 8z"/><circle cx="8" cy="6.5" r="1.8"/>'
-    g += "</g>"
-    parts.append(g)
-    return "".join(parts)
+        return '<rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1.5 4l6.5 5 6.5-5"/>'
+    if kind == "phone":
+        return '<path d="M3 2.5c-.8.8-.9 2 .1 3.6 1.6 2.7 3.6 4.7 6.3 6.3 1.6 1 2.8.9 3.6.1l1-1.4c.4-.5.3-1-.2-1.4l-2-1.4c-.5-.3-1.1-.3-1.5.2l-.6.7c-1.3-.7-2.4-1.8-3.1-3.1l.7-.6c.5-.4.5-1 .2-1.5L5.4 2.8c-.4-.5-.9-.6-1.4-.2z"/>'
+    if kind == "web":
+        return '<circle cx="8" cy="8" r="6"/><ellipse cx="8" cy="8" rx="2.6" ry="6"/><path d="M2 8h12"/>'
+    if kind == "linkedin":
+        return f'<text x="8" y="11.5" text-anchor="middle" font-family="{DISPLAY}" font-size="9.5" font-weight="700" stroke="none" fill="{color}">in</text>'
+    if kind == "github":
+        return f'<text x="8" y="11" text-anchor="middle" font-family="{MONO}" font-size="7.6" font-weight="700" stroke="none" fill="{color}">GH</text>'
+    if kind == "pin":
+        return '<path d="M8 14.5s5-4.4 5-8a5 5 0 0 0-10 0c0 3.6 5 8 5 8z"/><circle cx="8" cy="6.5" r="1.8"/>'
+    return ""
 
 
-def build_contact() -> str:
-    W, H = 440, 330
+CONTACTS = [
+    {"key": "website", "kind": "web", "tint": "#1c1636", "accent": "#3d2d75", "gcolor": "#c9bbff", "label": "WEBSITE", "value": "www.imanfarahani.com", "href": "https://www.imanfarahani.com/"},
+    {"key": "email", "kind": "mail", "tint": "#102a3a", "accent": "#1e4c66", "gcolor": "#7dd3fc", "label": "EMAIL", "value": "imanmajdabadifarahani@gmail.com", "href": "mailto:imanmajdabadifarahani@gmail.com"},
+    {"key": "linkedin", "kind": "linkedin", "tint": "#101f3a", "accent": "#2b4f8a", "gcolor": "#93c5fd", "label": "LINKEDIN", "value": "/in/iman-majdabadi-farahani", "href": "https://www.linkedin.com/in/iman-majdabadi-farahani/"},
+    {"key": "github", "kind": "github", "tint": "#1b1b26", "accent": "#3a3a55", "gcolor": "#e2e2f0", "label": "GITHUB", "value": "@imanmajdabadi-js", "href": "https://github.com/imanmajdabadi-js"},
+    {"key": "phone", "kind": "phone", "tint": "#11291c", "accent": "#245c3a", "gcolor": "#86efac", "label": "PHONE", "value": "+98 912 718 7925", "href": "tel:+989127187925"},
+    {"key": "location", "kind": "pin", "tint": "#301b3b", "accent": "#6a3a7a", "gcolor": "#f0abfc", "label": "LOCATION", "value": "Tehran, Iran", "href": "https://maps.google.com/?q=Tehran,+Iran"},
+]
+
+
+def build_contact_header() -> str:
+    W, H = 900, 122
     s = [svg_open(W, H)]
     s.append(card_rect(W, H))
-    s.append(f'<text x="24" y="44" font-family="{DISPLAY}" font-size="26" font-weight="700" fill="{TEXT}">Let&#39;s Connect</text>')
-    s.append(f'<text x="24" y="68" font-family="{SANS}" font-size="12.6" fill="{MUTED}">Have a project or a role to fill? I read every message.</text>')
-    rows = [
-        ("mail", "imanmajdabadifarahani@gmail.com"),
-        ("phone", "+98 912 718 7925"),
-        ("web", "www.imanfarahani.com"),
-        ("linkedin", "/in/iman-majdabadi-farahani"),
-        ("github", "@imanmajdabadi-js"),
-        ("pin", "Tehran, Iran"),
-    ]
-    for i, (kind, label) in enumerate(rows):
-        cy = 104 + i * 29
-        s.append(contact_icon(kind, 24, cy - 13))
-        s.append(f'<text x="58" y="{cy + 4.5:.1f}" font-family="{SANS}" font-size="13.2" font-weight="500" fill="#dcdcea">{esc(label)}</text>')
-    s.append('<rect x="24" y="274" width="392" height="34" rx="10" fill="url(#purple)"/>')
-    s.append(f'<text x="220" y="296" text-anchor="middle" font-family="{SANS}" font-size="13.2" font-weight="600" fill="#ffffff">Send a message  →</text>')
+    s.append('<ellipse cx="450" cy="4" rx="400" ry="110" fill="url(#glow)" opacity="0.45"/>')
+    s.append(f'<text x="450" y="44" text-anchor="middle" font-family="{DISPLAY}" font-size="26" font-weight="700" fill="{TEXT}">Let&#39;s Connect</text>')
+    s.append(f'<text x="450" y="65" text-anchor="middle" font-family="{SANS}" font-size="12.4" fill="{MUTED}">Have a project, a role, or just want to say hi? Every card below is a direct link — pick your channel.</text>')
+    s.append(pill_row(450, 82, ["All Channels", "Website", "Email", "LinkedIn", "GitHub", "Phone"], active="All Channels", size=10.8, h=26))
     s.append("</svg>")
     return "".join(s)
+
+
+def build_contact_card(c: dict) -> str:
+    W, H = 440, 94
+    s = [svg_open(W, H)]
+    s.append(card_rect(W, H, rx=16))
+    s.append(f'<rect x="22" y="24" width="38" height="38" rx="11" fill="{c["tint"]}" stroke="{c["accent"]}"/>')
+    s.append(
+        f'<g transform="translate(30.4 32.4) scale(1.32)" stroke="{c["gcolor"]}" stroke-width="1.4" fill="none" '
+        f'stroke-linecap="round" stroke-linejoin="round">{contact_glyph(c["kind"], c["gcolor"])}</g>'
+    )
+    s.append(f'<text x="74" y="37" font-family="{MONO}" font-size="9.4" letter-spacing="1.3" fill="{c["gcolor"]}">{esc(c["label"])}</text>')
+    s.append(f'<text x="74" y="61" font-family="{SANS}" font-size="15.4" font-weight="600" fill="#f3f3fb">{esc(c["value"])}</text>')
+    s.append(f'<circle cx="398" cy="43" r="14" fill="#14141e" stroke="{c["accent"]}"/>')
+    s.append(f'<path d="M394 47l8-8M396 39h6v6" stroke="{c["gcolor"]}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+    s.append("</svg>")
+    return "".join(s)
+
+
+def contact_cards_html() -> str:
+    out = []
+    for i in range(0, len(CONTACTS), 2):
+        pair = CONTACTS[i:i + 2]
+        imgs = "&nbsp;\n  ".join(
+            f'<a href="{c["href"]}"><img src="./assets/contact-{c["key"]}.svg" width="48%" '
+            f'alt="{esc(c["label"].title())} — {esc(c["value"])} (click to open)" /></a>'
+            for c in pair
+        )
+        out.append(f'<p align="center">\n  {imgs}\n</p>')
+    return "\n\n".join(out)
 
 
 # ------------------------------------------------------------------ QUOTE (900 x 108)
@@ -793,14 +818,20 @@ SKILLICONS_URL = (
 )
 
 
+def pic(src: str, alt: str, width: str | None = None) -> str:
+    """Static image wrapped in <picture> so GitHub does not auto-link it to the file blob."""
+    w = f' width="{width}"' if width else ""
+    return f'<picture><img src="{src}"{w} alt="{esc(alt)}" /></picture>'
+
+
 def build_readme() -> str:
     return f'''<div align="center">
 
 <a href="https://www.imanfarahani.com/">
-  <img src="./assets/hero.svg" width="100%" alt="Iman Majdabadi Farahani — Frontend Developer & AI Builder. Animated starfield hero with terminal window and a link to imanfarahani.com" />
+  <img src="./assets/hero.svg" width="100%" alt="Iman Majdabadi Farahani — Frontend Developer &amp; AI Builder. Animated starfield hero with terminal window and a link to imanfarahani.com" />
 </a>
 
-<img src="./assets/typing.svg" width="100%" alt="Typing animation: Frontend Developer crafting precise, performant UIs. React, TypeScript, Next.js. Clean engineering, supercharged with AI workflows." />
+{pic("./assets/typing.svg", "Typing animation: Frontend Developer crafting precise, performant UIs. React, TypeScript, Next.js. Clean engineering, supercharged with AI workflows.", "100%")}
 
 <br />
 
@@ -812,29 +843,29 @@ def build_readme() -> str:
 </p>
 
 <p align="center">
-  <a href="https://github.com/imanmajdabadi-js"><img src="https://komarev.com/ghpvc/?username=imanmajdabadi-js&amp;label=PROFILE+VIEWS&amp;color=6d4aff&amp;style=for-the-badge" alt="Profile views" /></a>
-  <a href="https://github.com/imanmajdabadi-js"><img src="https://img.shields.io/github/followers/imanmajdabadi-js?style=for-the-badge&amp;logo=github&amp;label=Followers&amp;labelColor=1a1530&amp;color=6d4aff" alt="GitHub followers" /></a>
-  <img src="https://img.shields.io/badge/Open%20to%20Work-Available-22c55e?style=for-the-badge&amp;labelColor=1a1530" alt="Open to work" />
+  {pic("https://komarev.com/ghpvc/?username=imanmajdabadi-js&amp;label=PROFILE+VIEWS&amp;color=6d4aff&amp;style=for-the-badge", "Profile views")}
+  {pic("https://img.shields.io/github/followers/imanmajdabadi-js?style=for-the-badge&amp;logo=github&amp;label=Followers&amp;labelColor=1a1530&amp;color=6d4aff", "GitHub followers")}
+  {pic("https://img.shields.io/badge/Open%20to%20Work-Available-22c55e?style=for-the-badge&amp;labelColor=1a1530", "Open to work")}
 </p>
 
 <br />
 
-<img src="./assets/achievements.svg" width="100%" alt="GitHub achievements — 299+ contributions, 14-day longest streak, 94 commits last year, 17 public repositories, 4 live products, #1 bootcamp rank" />
+{pic("./assets/achievements.svg", "GitHub achievements — 299+ contributions, 14-day longest streak, 94 commits last year, 17 public repositories, 4 live products, #1 bootcamp rank", "100%")}
 
 <br /><br />
 
 <p align="center">
-  <a href="https://github.com/imanmajdabadi-js"><img src="{STATS_URL}" width="48%" alt="Iman's GitHub stats — stars, commits, PRs and rank" /></a>&nbsp;
-  <a href="https://github.com/imanmajdabadi-js"><img src="{STREAK_URL}" width="48%" alt="Iman's GitHub streak — total contributions, current and longest streak" /></a>
+  {pic(STATS_URL, "Iman's GitHub stats — stars, commits, PRs and rank", "48%")}&nbsp;
+  {pic(STREAK_URL, "Iman's GitHub streak — total contributions, current and longest streak", "48%")}
 </p>
 
 <p align="center">
-  <img src="{ACTIVITY_URL}" width="100%" alt="Contribution activity graph" />
+  {pic(ACTIVITY_URL, "Contribution activity graph", "100%")}
 </p>
 
 <p align="center">
-  <img src="{LANGS_URL}" width="48%" alt="Most used languages — TypeScript, CSS, JavaScript, HTML, Python" />&nbsp;
-  <img src="./assets/focus.svg" width="48%" alt="Currently — building React and Next.js interfaces, exploring AI workflows, open to frontend roles and freelance" />
+  {pic(LANGS_URL, "Most used languages — TypeScript, CSS, JavaScript, HTML, Python", "48%")}&nbsp;
+  {pic("./assets/focus.svg", "Currently — building React and Next.js interfaces, exploring AI workflows, open to frontend roles and freelance", "48%")}
 </p>
 
 <br />
@@ -847,15 +878,15 @@ def build_readme() -> str:
 
 <br /><br />
 
-<img src="./assets/skills.svg" width="100%" alt="Tech Stack & Skills — TypeScript, React, Next.js, JavaScript, Tailwind CSS, Redux Toolkit, React Query, AI-Assisted Development" />
+{pic("./assets/skills.svg", "Tech Stack & Skills — TypeScript, React, Next.js, JavaScript, Tailwind CSS, Redux Toolkit, React Query, AI-Assisted Development", "100%")}
 
 <br /><br />
 
-<img src="{SKILLICONS_URL}" width="92%" alt="Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux" />
+{pic(SKILLICONS_URL, "Tech stack icons — TypeScript, JavaScript, React, Next.js, Redux, Tailwind CSS, Vite, HTML, CSS, Node.js, Express, PostgreSQL, MongoDB, Prisma, GraphQL, Git, GitHub, Figma, Storybook, Jest, Vercel, Linux", "92%")}
 
 <br /><br />
 
-<img src="./assets/projects-header.svg" width="100%" alt="Featured Projects — click any card to open the live demo" />
+{pic("./assets/projects-header.svg", "Featured Projects — click any card to open the live demo", "100%")}
 
 <p align="center">
   <a href="https://rooz-mocha.vercel.app/"><img src="./assets/project-rooz.svg" width="48%" alt="Rooz — Persian PWA task manager. Open live demo" /></a>&nbsp;
@@ -869,18 +900,21 @@ def build_readme() -> str:
 
 <br />
 
-<img src="./assets/certifications.svg" width="100%" alt="Certifications — Seyyed Khandan Technical Complex (1398), Bamdad Institute of Science & Technology bootcamp (1401) and Top Student rank #1" />
+{pic("./assets/certifications.svg", "Certifications — Seyyed Khandan Technical Complex (1398), Bamdad Institute of Science & Technology bootcamp (1401) and Top Student rank #1", "100%")}
 
 <br /><br />
 
-<p align="center">
-  <img src="./assets/about.svg" width="48%" alt="About Me — frontend developer in Tehran with a law background, 4+ years coding, 4 product teams, #1 bootcamp rank" />&nbsp;
-  <a href="mailto:imanmajdabadifarahani@gmail.com"><img src="./assets/contact.svg" width="48%" alt="Let's Connect — email imanmajdabadifarahani@gmail.com, phone +98 912 718 7925, www.imanfarahani.com, LinkedIn, GitHub, Tehran Iran" /></a>
-</p>
+{pic("./assets/about.svg", "About Me — frontend developer in Tehran with a law background, 4+ years coding, 4 product teams, #1 bootcamp rank", "100%")}
+
+<br /><br />
+
+{pic("./assets/contact-header.svg", "Let's Connect — every card below is a direct link to that channel", "100%")}
+
+{contact_cards_html()}
 
 <br />
 
-<img src="./assets/quote.svg" width="100%" alt="Quote: I came from law to code — so I care about the rules behind the interface, the logic in the details, and the people using it." />
+{pic("./assets/quote.svg", "Quote: I came from law to code — so I care about the rules behind the interface, the logic in the details, and the people using it.", "100%")}
 
 <br /><br />
 
@@ -915,11 +949,13 @@ def main() -> None:
         "projects-header.svg": build_projects_header(),
         "certifications.svg": build_certs(),
         "about.svg": build_about(),
-        "contact.svg": build_contact(),
+        "contact-header.svg": build_contact_header(),
         "quote.svg": build_quote(),
     }
     for p in PROJECTS:
         files[p["file"]] = build_project_card(p)
+    for c in CONTACTS:
+        files[f"contact-{c['key']}.svg"] = build_contact_card(c)
     for name, content in files.items():
         (ASSETS / name).write_text(content, encoding="utf-8")
         print(f"wrote assets/{name}  ({len(content) // 1024} KB)")
