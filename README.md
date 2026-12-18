@@ -73,7 +73,12 @@
 
 <br />
 
-<picture><img src="./assets/certifications.svg" width="100%" alt="Certifications — Seyyed Khandan Technical Complex (1398), Bamdad Institute of Science &amp; Technology bootcamp (1401) and Top Student rank #1" /></picture>
+<picture><img src="./assets/certifications.svg" width="100%" alt="Certifications — two courses that launched my frontend path. Click either card below to visit the institute's website." /></picture>
+
+<p align="center">
+  <a href="https://mftplus.com/"><img src="./assets/cert-mft.svg" width="48%" alt="Certification — Web Design Course, Seyyed Khandan Technical Complex (2019 · HTML · CSS · JS) — visit mftplus.com" /></a>&nbsp;
+  <a href="https://www.bamdad.co/"><img src="./assets/cert-bamdad.svg" width="48%" alt="Certification — HTML · CSS · JS Bootcamp, Bamdad Institute of Science &amp; Technology (2023 · TOP STUDENT · RANKED #1) — visit bamdad.co" /></a>
+</p>
 
 <br /><br />
 

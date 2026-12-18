@@ -625,57 +625,90 @@ def build_project_card(p: dict) -> str:
     return "".join(s)
 
 
-# ------------------------------------------------------------------ CERTIFICATIONS (900 x 232)
+# ------------------------------------------------------------------ CERTIFICATIONS (header + clickable cards)
+CERTS = [
+    {
+        "file": "cert-mft.svg",
+        "title": ["Web Design", "Course"],
+        "issuer": "Seyyed Khandan Technical Complex",
+        "meta": "2019 · HTML · CSS · JS",
+        "site": "mftplus.com",
+        "href": "https://mftplus.com/",
+        "logo": ("Tehran Institute of Technology Emblem.png", (265, 10, 1025, 770)),
+        "tint": "#0f2333", "accent": "#1f4d70", "gcolor": "#7dd3fc",
+    },
+    {
+        "file": "cert-bamdad.svg",
+        "title": ["HTML · CSS · JS", "Bootcamp"],
+        "issuer": "Bamdad Institute of Science & Technology",
+        "meta": "2023 · TOP STUDENT · RANKED #1",
+        "site": "bamdad.co",
+        "href": "https://www.bamdad.co/",
+        "logo": ("Futuristic BAAMDAD Institute Logo.png", (1040, 130, 1660, 750)),
+        "tint": "#11291c", "accent": "#2c6a52", "gcolor": "#86efac",
+    },
+]
+
+_LOGO_CACHE: dict[str, str] = {}
+
+
+def logo_data(name: str, box: tuple[int, int, int, int], size: int = 300) -> str:
+    key = f"{name}:{box}:{size}"
+    if key in _LOGO_CACHE:
+        return _LOGO_CACHE[key]
+    from io import BytesIO
+
+    from PIL import Image
+
+    im = Image.open(ASSETS / "logos" / name).convert("RGB").crop(box).resize((size, size), Image.LANCZOS)
+    buf = BytesIO()
+    im.save(buf, format="JPEG", quality=86, optimize=True)
+    data = base64.b64encode(buf.getvalue()).decode("ascii")
+    _LOGO_CACHE[key] = data
+    return data
+
+
 def build_certs() -> str:
-    W, H = 900, 232
+    W, H = 900, 104
     s = [svg_open(W, H)]
     s.append(card_rect(W, H))
-    s.append('<ellipse cx="450" cy="4" rx="380" ry="110" fill="url(#glow)" opacity="0.4"/>')
-    s.append(f'<text x="450" y="44" text-anchor="middle" font-family="{DISPLAY}" font-size="26" font-weight="700" fill="{TEXT}">Certifications</text>')
-    s.append(f'<text x="450" y="65" text-anchor="middle" font-family="{SANS}" font-size="12.4" fill="{MUTED}">Bootcamps &amp; training that launched my frontend career — and a top-of-class finish.</text>')
-
-    tiles = [
-        {
-            "glyph": "◆", "color": PURPLE_L, "tint": "#1c1636", "accent": "#3d2d75",
-            "title": ["Web Design Course"],
-            "issuer": ["Seyyed Khandan", "Technical Complex"],
-            "meta": "1398 · 2019 · HTML · CSS · JS",
-        },
-        {
-            "glyph": "1", "color": "#fbbf24", "tint": "#33270f", "accent": "#715a1e",
-            "title": ["Top Student —", "Front-end Bootcamp"],
-            "issuer": ["Bamdad Institute of", "Science &amp; Technology"],
-            "meta": "1401 · 2023 · Ranked #1",
-        },
-        {
-            "glyph": "✓", "color": "#34d399", "tint": "#11291c", "accent": "#245c3a",
-            "title": ["Front-end Bootcamp", "Certificate"],
-            "issuer": ["Bamdad Institute of", "Science &amp; Technology"],
-            "meta": "1401 · 2023 · HTML/CSS/JS",
-        },
-    ]
-    gap = 12
-    tw = (W - 44 - 2 * gap) / 3
-    y, th = 78, 134
-    for i, t in enumerate(tiles):
-        tx = 22 + i * (tw + gap)
-        s.append(f'<rect x="{tx:.1f}" y="{y}" width="{tw:.1f}" height="{th}" rx="14" fill="#13131d" stroke="#25263a"/>')
-        if i == 1:
-            s.append(f'<rect x="{tx:.1f}" y="{y}" width="{tw:.1f}" height="{th}" rx="14" fill="none" stroke="#7c6528" stroke-opacity="0.75"/>')
-        s.append(f'<circle cx="{tx + 46:.1f}" cy="{y + 54}" r="25" fill="{t["tint"]}" stroke="{t["accent"]}" stroke-width="1.4"/>')
-        s.append(f'<text x="{tx + 46:.1f}" y="{y + 60}" text-anchor="middle" font-family="{DISPLAY}" font-size="18" font-weight="700" fill="{t["color"]}">{t["glyph"]}</text>')
-        tx2 = tx + 86
-        ty = y + 40
-        for line in t["title"]:
-            s.append(f'<text x="{tx2:.1f}" y="{ty}" font-family="{DISPLAY}" font-size="14" font-weight="600" fill="#f0f0f8">{line}</text>')
-            ty += 18
-        ty += 6
-        for line in t["issuer"]:
-            s.append(f'<text x="{tx2:.1f}" y="{ty}" font-family="{SANS}" font-size="11.4" fill="{MUTED}">{line}</text>')
-            ty += 15
-        s.append(f'<text x="{tx2:.1f}" y="{y + 120}" font-family="{MONO}" font-size="9.8" fill="{t["color"]}">{t["meta"]}</text>')
+    s.append('<ellipse cx="450" cy="4" rx="380" ry="100" fill="url(#glow)" opacity="0.4"/>')
+    s.append(f'<text x="450" y="46" text-anchor="middle" font-family="{DISPLAY}" font-size="26" font-weight="700" fill="{TEXT}">Certifications</text>')
+    s.append(f'<text x="450" y="69" text-anchor="middle" font-family="{SANS}" font-size="12.4" fill="{MUTED}">Courses that launched my frontend path — click either card to visit the institute&#39;s website.</text>')
     s.append("</svg>")
     return "".join(s)
+
+
+def build_cert_card(c: dict) -> str:
+    W, H = 440, 224
+    logo_name, box = c["logo"]
+    b64 = logo_data(logo_name, box)
+    clip = f"cert{c['file'].replace('.svg', '').replace('-', '')}Clip"
+    extra_defs = f'<clipPath id="{clip}"><rect x="22" y="24" width="116" height="116" rx="18"/></clipPath>'
+    s = [svg_open(W, H, extra_defs=extra_defs)]
+    s.append(card_rect(W, H, rx=16))
+    s.append(f'<rect x="22" y="24" width="116" height="116" rx="18" fill="{c["tint"]}"/>')
+    s.append(f'<image href="data:image/jpeg;base64,{b64}" x="22" y="24" width="116" height="116" preserveAspectRatio="xMidYMid slice" clip-path="url(#{clip})"/>')
+    s.append(f'<rect x="22" y="24" width="116" height="116" rx="18" fill="none" stroke="{c["accent"]}" stroke-width="1.4"/>')
+    s.append(f'<text x="156" y="52" font-family="{DISPLAY}" font-size="21" font-weight="700" fill="{TEXT}">{esc(c["title"][0])}</text>')
+    s.append(f'<text x="156" y="77" font-family="{DISPLAY}" font-size="21" font-weight="700" fill="{TEXT}">{esc(c["title"][1])}</text>')
+    s.append(f'<text x="156" y="101" font-family="{SANS}" font-size="12" fill="{MUTED}">{esc(c["issuer"])}</text>')
+    s.append(f'<text x="156" y="123" font-family="{MONO}" font-size="10" fill="{c["gcolor"]}">{esc(c["meta"])}</text>')
+    s.append('<line x1="22" y1="158" x2="418" y2="158" stroke="#232336"/>')
+    s.append(f'<text x="22" y="190" font-family="{SANS}" font-size="13.2" font-weight="600" fill="{c["gcolor"]}">Visit {esc(c["site"])}</text>')
+    s.append(f'<circle cx="396" cy="184" r="14" fill="#14141e" stroke="{c["accent"]}"/>')
+    s.append(f'<path d="M392 188l8-8M394 180h6v6" stroke="{c["gcolor"]}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+    s.append("</svg>")
+    return "".join(s)
+
+
+def cert_cards_html() -> str:
+    cards = "&nbsp;\n  ".join(
+        f'<a href="{c["href"]}"><img src="./assets/{c["file"]}" width="48%" '
+        f'alt="Certification — {esc(" ".join(c["title"]))}, {esc(c["issuer"])} ({esc(c["meta"])}) — visit {esc(c["site"])}" /></a>'
+        for c in CERTS
+    )
+    return f'<p align="center">\n  {cards}\n</p>'
 
 
 # ------------------------------------------------------------------ ABOUT (900 x 232)
@@ -900,7 +933,9 @@ def build_readme() -> str:
 
 <br />
 
-{pic("./assets/certifications.svg", "Certifications — Seyyed Khandan Technical Complex (1398), Bamdad Institute of Science & Technology bootcamp (1401) and Top Student rank #1", "100%")}
+{pic("./assets/certifications.svg", "Certifications — two courses that launched my frontend path. Click either card below to visit the institute's website.", "100%")}
+
+{cert_cards_html()}
 
 <br /><br />
 
@@ -954,6 +989,8 @@ def main() -> None:
     }
     for p in PROJECTS:
         files[p["file"]] = build_project_card(p)
+    for c in CERTS:
+        files[c["file"]] = build_cert_card(c)
     for c in CONTACTS:
         files[f"contact-{c['key']}.svg"] = build_contact_card(c)
     for name, content in files.items():
