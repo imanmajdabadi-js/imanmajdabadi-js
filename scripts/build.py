@@ -730,7 +730,7 @@ CONTACTS = [
     {"key": "email", "kind": "mail", "tint": "#102a3a", "accent": "#1e4c66", "gcolor": "#7dd3fc", "label": "EMAIL", "value": "imanmajdabadifarahani@gmail.com", "href": "mailto:imanmajdabadifarahani@gmail.com"},
     {"key": "linkedin", "kind": "linkedin", "tint": "#101f3a", "accent": "#2b4f8a", "gcolor": "#93c5fd", "label": "LINKEDIN", "value": "/in/iman-majdabadi-farahani", "href": "https://www.linkedin.com/in/iman-majdabadi-farahani/"},
     {"key": "github", "kind": "github", "tint": "#1b1b26", "accent": "#3a3a55", "gcolor": "#e2e2f0", "label": "GITHUB", "value": "@imanmajdabadi-js", "href": "https://github.com/imanmajdabadi-js"},
-    {"key": "phone", "kind": "phone", "tint": "#11291c", "accent": "#245c3a", "gcolor": "#86efac", "label": "PHONE", "value": "+98 912 718 7925", "href": "tel:+989127187925"},
+    {"key": "phone", "kind": "phone", "tint": "#11291c", "accent": "#245c3a", "gcolor": "#86efac", "label": "WHATSAPP · PHONE", "value": "+98 912 718 7925", "href": "https://wa.me/989127187925"},
     {"key": "location", "kind": "pin", "tint": "#301b3b", "accent": "#6a3a7a", "gcolor": "#f0abfc", "label": "LOCATION", "value": "Tehran, Iran", "href": "https://maps.google.com/?q=Tehran,+Iran"},
 ]
 
@@ -921,7 +921,7 @@ def build_readme() -> str:
 <p align="center">
   <a href="https://www.imanfarahani.com/"><b>Website</b></a> &nbsp;·&nbsp;
   <a href="mailto:imanmajdabadifarahani@gmail.com"><b>Email</b></a> &nbsp;·&nbsp;
-  <a href="tel:+989127187925"><b>Phone</b></a> &nbsp;·&nbsp;
+  <a href="https://wa.me/989127187925"><b>WhatsApp</b></a> &nbsp;·&nbsp;
   <a href="https://www.linkedin.com/in/iman-majdabadi-farahani/"><b>LinkedIn</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/imanmajdabadi-js"><b>GitHub</b></a>
 </p>
