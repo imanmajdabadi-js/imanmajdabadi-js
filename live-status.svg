@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="116" viewBox="0 0 900 116" fill="none">
+<defs>
+<style>
+  .c1{stop-color:#11111a} .c2{stop-color:#0b0b11}
+  .card{fill:url(#card);stroke:#28283a;stroke-width:1}
+  .pill{fill:#101a16;stroke:#22543d} .pillT{fill:#a7f3d0} .dot{fill:#34d399}
+  .title{fill:#f5f5fb} .time{fill:#c9bbff} .meta{fill:#9b9cb6} .dim{fill:#77788f}
+  .tile{fill:#13131d;stroke:#25263a} .tileT{fill:#e2e2f0} .accent{fill:#a78bfa}
+  @keyframes lspulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes lsrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @media (prefers-reduced-motion: reduce){[style*="animation"]{animation:none !important}}
+</style>
+<linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="c1"/><stop offset="1" class="c2"/></linearGradient>
+</defs>
+<rect x="6" y="6" width="888" height="104" rx="18" class="card"/>
+
+<g style="animation:lsrise .6s cubic-bezier(.2,.7,.2,1) both">
+  <rect x="24" y="19" width="214" height="26" rx="13" class="pill"/>
+  <circle cx="40" cy="32" r="3.3" class="dot" style="animation:lspulse 1.8s ease-in-out infinite"/>
+  <text x="50" y="36" font-family="'JetBrains Mono',Consolas,ui-monospace,monospace" font-size="9.6" font-weight="600" class="pillT">OPEN TO WORK · REMOTE / TEHRAN</text>
+
+  <text x="24" y="78" font-family="'Space Grotesk','Segoe UI',system-ui,-apple-system,sans-serif" font-size="23" font-weight="700" class="title">Tehran, Iran</text>
+  <text x="172" y="78" font-family="'JetBrains Mono',Consolas,ui-monospace,monospace" font-size="22" font-weight="700" class="time">23:25</text>
+  <text x="246" y="78" font-family="'JetBrains Mono',Consolas,ui-monospace,monospace" font-size="9.6" class="meta">IRST · UTC+3:30</text>
+  <text x="24" y="97" font-family="'Inter','Segoe UI',system-ui,-apple-system,sans-serif" font-size="11.2" class="meta">Saturday, 19 December 2026 · local snapshot, auto-refreshed every 30 min</text>
+</g>
+
+<g style="animation:lsrise .6s .12s cubic-bezier(.2,.7,.2,1) both">
+  <rect x="552" y="18" width="324" height="80" rx="12" class="tile"/>
+  <text x="568" y="36" font-family="'JetBrains Mono',Consolas,ui-monospace,monospace" font-size="8.8" letter-spacing="1.1" class="dim">LAST PUBLIC ACTIVITY</text>
+  <text x="860" y="36" text-anchor="end" font-family="'JetBrains Mono',Consolas,ui-monospace,monospace" font-size="8.8" class="dim">updated 23:25 IRST</text>
+  <text x="568" y="58" font-family="'Inter','Segoe UI',system-ui,-apple-system,sans-serif" font-size="13" font-weight="600" class="tileT">Pushed to imanmajdabadi-js · 1d ago</text>
+  <text x="568" y="78" font-family="'JetBrains Mono',Consolas,ui-monospace,monospace" font-size="9.4" class="accent">github.com/imanmajdabadi-js</text>
+  <text x="860" y="78" text-anchor="end" font-family="'JetBrains Mono',Consolas,ui-monospace,monospace" font-size="8.8" class="dim">auto · 30m</text>
+</g>
+</svg>
